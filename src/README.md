@@ -33,6 +33,7 @@ store/  ←──── core/ ───────────┤
   `.librarian/extractors.json` の合成・上書き)、`link.ts`(repo 間 import 解決 —
   明示宣言を入力に unresolved エッジを再解決、ADR-8)、`review.ts`(LLM レビュー生成 —
   プロバイダは `llm/` の registry が解決、ADR-10)、
+  `embed.ts`(埋め込みの生成と自然文検索、ADR-11 — 接続は `llm/embedding.ts`)、
   `eval.ts`(ADR-4 評価ハーネス)、`loop.ts`(自己改善ループ)。
 - **cli.ts** — エントリポイント(`dist/cli.js` は不変)。
 

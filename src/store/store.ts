@@ -2,11 +2,12 @@
  * Knowledge Store — the single-SQLite backbone (architecture §4-②, ADR-1).
  *
  * Three roles in one file: RDB (files/symbols), Graph (edges + recursive CTE),
- * Vector (deferred — sqlite-vec lands with the semantic layer; the schema
- * reserves nothing for it so it can be added as a separate table later).
+ * Vector (sqlite-vec, ADR-11 — its table exists only after `librarian embed`,
+ * and the extension is loaded only when a vector query runs).
  */
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname } from 'node:path';
 
 export type SymbolKind =
@@ -54,6 +55,17 @@ export interface SymbolRow {
   spanEnd: number;
   signature: string | null;
   doc: string | null;
+}
+
+/** A symbol ranked by cosine similarity (1 = same direction). */
+export interface ScoredSymbol extends SymbolRow {
+  similarity: number;
+}
+
+export interface NearestOptions {
+  limit: number;
+  repo?: string;
+  excludeKinds?: SymbolKind[];
 }
 
 export interface RepoRow {
@@ -207,12 +219,30 @@ CREATE TABLE IF NOT EXISTS eval_history (
 );
 `;
 
+/**
+ * Vectors live in a plain table and are compared with sqlite-vec's scalar
+ * functions, not in a vec0 virtual table: vec0 bakes the dimension into the
+ * schema (so switching models means DDL) and scans linearly all the same.
+ * No foreign key to symbols: re-indexing a file deletes and re-inserts its
+ * rows, and a cascade would throw away vectors that are still valid.
+ */
+const EMBEDDINGS_SCHEMA = `
+CREATE TABLE IF NOT EXISTS embeddings (
+  symbol_id TEXT PRIMARY KEY,
+  hash      TEXT NOT NULL,
+  vector    BLOB NOT NULL
+) WITHOUT ROWID;
+`;
+
 export class Store {
   private db: DatabaseSync;
+  private vecLoaded = false;
 
   constructor(path: string) {
     if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
-    this.db = new DatabaseSync(path);
+    // permitted here, switched off at once: only loadVec() opens the gate
+    this.db = new DatabaseSync(path, { allowExtension: true });
+    this.db.enableLoadExtension(false);
     this.db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
     // Pre-v2 dbs (files keyed by path alone) cannot be migrated in place:
     // symbol ids are hashed without the repo dimension, so every id — and
@@ -233,6 +263,112 @@ export class Store {
 
   close(): void {
     this.db.close();
+  }
+
+  // ---- vectors (ADR-11) ----
+
+  private loadVec(): void {
+    if (this.vecLoaded) return;
+    // resolved at call time so consumers that never touch vectors (and the web
+    // bundler) do not need the native package
+    const vec = createRequire(import.meta.url)('sqlite-vec') as { getLoadablePath(): string };
+    this.db.enableLoadExtension(true);
+    try {
+      this.db.loadExtension(vec.getLoadablePath());
+    } finally {
+      this.db.enableLoadExtension(false);
+    }
+    this.vecLoaded = true;
+  }
+
+  hasEmbeddings(): boolean {
+    const table = this.db
+      .prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'embeddings'`)
+      .get();
+    return table !== undefined && this.db.prepare('SELECT 1 FROM embeddings LIMIT 1').get() !== undefined;
+  }
+
+  /**
+   * Declare which vector space (model + document prefix) is about to be
+   * written. Vectors from different spaces are not comparable, so a change of
+   * space drops the old ones.
+   */
+  beginEmbeddingSpace(space: string): void {
+    this.db.exec(EMBEDDINGS_SCHEMA);
+    if (this.getMeta('embedding_space') !== space) {
+      this.db.exec('DELETE FROM embeddings');
+      this.setMeta('embedding_space', space);
+    }
+  }
+
+  assertEmbeddingSpace(space: string): void {
+    if (!this.hasEmbeddings()) {
+      throw new Error('index has no embeddings — run `librarian embed` first');
+    }
+    const stored = this.getMeta('embedding_space');
+    if (stored !== space) {
+      throw new Error(`index was embedded with ${stored}, not ${space} — re-run \`librarian embed\``);
+    }
+  }
+
+  embeddingHashes(): Map<string, string> {
+    const rows = this.db.prepare('SELECT symbol_id, hash FROM embeddings').all() as {
+      symbol_id: string;
+      hash: string;
+    }[];
+    return new Map(rows.map((r) => [r.symbol_id, r.hash]));
+  }
+
+  putEmbeddings(rows: { symbolId: string; hash: string; vector: Float32Array }[]): void {
+    const ins = this.db.prepare('INSERT OR REPLACE INTO embeddings(symbol_id, hash, vector) VALUES(?, ?, ?)');
+    this.db.exec('BEGIN');
+    try {
+      for (const r of rows) ins.run(r.symbolId, r.hash, vectorBlob(r.vector));
+      this.db.exec('COMMIT');
+    } catch (err) {
+      this.db.exec('ROLLBACK');
+      throw err;
+    }
+  }
+
+  /** Drop vectors whose symbol no longer exists; returns how many. */
+  pruneEmbeddings(): number {
+    return Number(
+      this.db.prepare('DELETE FROM embeddings WHERE symbol_id NOT IN (SELECT id FROM symbols)').run().changes
+    );
+  }
+
+  nearestToVector(vector: Float32Array, opts: NearestOptions): ScoredSymbol[] {
+    return this.nearest(vectorBlob(vector), opts);
+  }
+
+  /** Neighbors of an already-embedded symbol — no model call. Empty if it has no vector. */
+  nearestToSymbol(id: string, opts: NearestOptions): ScoredSymbol[] {
+    const row = this.db.prepare('SELECT vector FROM embeddings WHERE symbol_id = ?').get(id) as
+      | { vector: Uint8Array }
+      | undefined;
+    // the symbol itself ranks first, so ask for one more and drop it
+    return row
+      ? this.nearest(row.vector, { ...opts, limit: opts.limit + 1 })
+          .filter((s) => s.id !== id)
+          .slice(0, opts.limit)
+      : [];
+  }
+
+  private nearest(vector: Uint8Array, opts: NearestOptions): ScoredSymbol[] {
+    this.loadVec();
+    const rows = this.db
+      .prepare(
+        `SELECT s.*, vec_distance_cosine(e.vector, ?1) AS distance
+         FROM embeddings e JOIN symbols s ON s.id = e.symbol_id
+         WHERE (?2 IS NULL OR s.repo = ?2)
+           AND s.kind NOT IN (SELECT value FROM json_each(?3))
+         ORDER BY distance, s.id LIMIT ?4`
+      )
+      .all(vector, opts.repo ?? null, JSON.stringify(opts.excludeKinds ?? []), opts.limit) as ({
+      distance: number;
+    } & Record<string, unknown>)[];
+    return rows.map((r) => ({ ...rowToSymbol(r), similarity: 1 - r.distance }));
   }
 
   getMeta(key: string): string | null {
@@ -943,4 +1079,8 @@ function rowToSymbol(r: unknown): SymbolRow {
     signature: (row.signature as string | null) ?? null,
     doc: (row.doc as string | null) ?? null,
   };
+}
+
+function vectorBlob(v: Float32Array): Uint8Array {
+  return new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
 }

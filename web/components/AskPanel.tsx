@@ -61,7 +61,7 @@ export default function AskPanel() {
         </button>
       </div>
       <p className="muted" style={{ fontSize: 12.5 }}>
-        質問の語に一致したシンボルとそのグラフ近傍だけを文脈に渡します(意味検索は未実装 —
+        質問の語に一致したシンボルとそのグラフ近傍だけを文脈に渡します(この画面は意味検索に未対応 —
         関数名・コンポーネント名を含めると精度が上がります)。サーバ側に ANTHROPIC_API_KEY が必要です。
       </p>
 

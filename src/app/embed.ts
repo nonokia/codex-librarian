@@ -1,0 +1,152 @@
+/**
+ * Semantic layer orchestration (ADR-11): fill the store's vectors, and answer
+ * natural-language searches from them.
+ *
+ * `embed` is a separate step from `index` for the same reason `link` is
+ * (ADR-8): its result depends on something outside the tree — a model — and
+ * indexing must stay deterministic and offline. It is incremental by content
+ * hash, so re-running after `index` only pays for what changed.
+ */
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { EmbeddingProvider } from '../llm/embedding.js';
+import type { ExpectedEntry } from './eval.js';
+import type { ScoredSymbol, Store, SymbolRow } from '../store/store.js';
+
+/** Per-symbol text cap: embedding models have short windows (often 2k tokens). */
+const MAX_CHARS = 3000;
+const BATCH = 32;
+
+export interface EmbedReport {
+  model: string;
+  embedded: number;
+  unchanged: number;
+  pruned: number;
+  /** symbols whose source file could not be read (nothing was embedded) */
+  unreadable: number;
+}
+
+function documentText(s: SymbolRow, lines: string[]): string {
+  const head = [`${s.kind} ${s.container ? `${s.container}.` : ''}${s.name}`, s.file];
+  if (s.doc) head.push(s.doc);
+  return `${head.join('\n')}\n${lines.slice(s.spanStart - 1, s.spanEnd).join('\n')}`.slice(0, MAX_CHARS);
+}
+
+export async function embedIndex(
+  store: Store,
+  rootFor: (repo: string) => string | null,
+  provider: EmbeddingProvider,
+  opts: { repo?: string } = {}
+): Promise<EmbedReport> {
+  store.beginEmbeddingSpace(JSON.stringify([provider.model, provider.docPrefix]));
+  const report: EmbedReport = {
+    model: provider.model,
+    embedded: 0,
+    unchanged: 0,
+    pruned: store.pruneEmbeddings(),
+    unreadable: 0,
+  };
+  const known = store.embeddingHashes();
+  const pending: { id: string; hash: string; text: string }[] = [];
+
+  for (const f of store.listFiles(opts.repo)) {
+    const all = store.symbolsInFile(f.path, f.repo);
+    // a module spans its whole file: redundant next to the file's own symbols,
+    // but the only handle on a file that declares none
+    const declared = all.filter((s) => s.kind !== 'module');
+    const symbols = declared.length > 0 ? declared : all;
+    const root = rootFor(f.repo);
+    let lines: string[];
+    try {
+      if (root === null) throw new Error('no root');
+      lines = readFileSync(join(root, f.path), 'utf8').split('\n');
+    } catch {
+      report.unreadable += symbols.length;
+      continue;
+    }
+    for (const s of symbols) {
+      const text = provider.docPrefix + documentText(s, lines);
+      const hash = createHash('sha256').update(text).digest('hex');
+      if (known.get(s.id) === hash) report.unchanged++;
+      else pending.push({ id: s.id, hash, text });
+    }
+  }
+
+  // each batch commits on its own, so an interrupted run resumes where it stopped
+  for (let i = 0; i < pending.length; i += BATCH) {
+    const batch = pending.slice(i, i + BATCH);
+    const vectors = await provider.embed(batch.map((p) => p.text));
+    store.putEmbeddings(batch.map((p, j) => ({ symbolId: p.id, hash: p.hash, vector: vectors[j] })));
+    report.embedded += batch.length;
+  }
+  return report;
+}
+
+/** Nearest symbols to a question. Test blocks are left out unless asked for. */
+export async function semanticSearch(
+  store: Store,
+  provider: EmbeddingProvider,
+  query: string,
+  opts: { limit?: number; repo?: string; tests?: boolean } = {}
+): Promise<ScoredSymbol[]> {
+  store.assertEmbeddingSpace(JSON.stringify([provider.model, provider.docPrefix]));
+  const [vector] = await provider.embed([provider.queryPrefix + query]);
+  return store.nearestToVector(vector, {
+    limit: opts.limit ?? 10,
+    repo: opts.repo,
+    excludeKinds: opts.tests ? [] : ['testblock'],
+  });
+}
+
+export interface SearchCase {
+  id: string;
+  query: string;
+  /** alternatives: surfacing any one of them answers the question */
+  expected: ExpectedEntry[];
+}
+
+export interface SearchEvalReport {
+  model: string;
+  cases: { id: string; query: string; rank: number | null; top: string[] }[];
+  aggregate: { cases: number; hitAt1: number; hitAt5: number; hitAt10: number; mrr: number };
+}
+
+/** Rank-based eval for questions (ADR-4): hit@k and MRR within the top 10. */
+export async function evalSearch(
+  store: Store,
+  provider: EmbeddingProvider,
+  cases: SearchCase[],
+  opts: { repo?: string } = {}
+): Promise<SearchEvalReport> {
+  const results: SearchEvalReport['cases'] = [];
+  for (const c of cases) {
+    if (!c.query || !c.expected?.length) throw new Error(`search case ${c.id}: need query and expected[]`);
+    const hits = await semanticSearch(store, provider, c.query, { limit: 10, repo: opts.repo });
+    const at = hits.findIndex((h) =>
+      c.expected.some(
+        (e) => h.file === e.file && (!e.symbol || h.name === e.symbol) && (!e.repo || h.repo === e.repo)
+      )
+    );
+    results.push({
+      id: c.id,
+      query: c.query,
+      rank: at === -1 ? null : at + 1,
+      top: hits.slice(0, 3).map((h) => `${h.file}#${h.name}`),
+    });
+  }
+  const n = results.length || 1;
+  const round = (x: number) => Math.round(x * 1000) / 1000;
+  const hit = (k: number) => round(results.filter((r) => r.rank !== null && r.rank <= k).length / n);
+  return {
+    model: provider.model,
+    cases: results,
+    aggregate: {
+      cases: results.length,
+      hitAt1: hit(1),
+      hitAt5: hit(5),
+      hitAt10: hit(10),
+      mrr: round(results.reduce((s, r) => s + (r.rank ? 1 / r.rank : 0), 0) / n),
+    },
+  };
+}

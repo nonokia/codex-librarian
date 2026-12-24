@@ -70,6 +70,9 @@ librarian graph <symbol>         # k-hop 近傍探索
 librarian eval <golden.json>     # retrieval match 率の計測(ADR-4)
 librarian link [--map f] [--clear]   # repo 間 import 解決(明示宣言、ADR-8)
 librarian resolve-dispatches [--clear]   # フレームワーク規約ディスパッチ解決(命名規約、ADR-9)
+librarian embed                  # シンボルの埋め込み生成(差分のみ。要 EMBEDDING_*、ADR-11)
+librarian search "<質問>"         # 自然文でシンボル検索(要 embed)
+librarian eval-search <golden>   # search の hit@k / MRR
 librarian pack <diff>            # 区画付き Context Pack(markdown)
 librarian review <diff> --markdown   # Claude API でレビュー生成(要 ANTHROPIC_API_KEY)
 librarian learn <golden.json> --holdout  # 戦略掃引 → PatternCache 昇格(§4-⑤)
@@ -250,6 +253,10 @@ dlog の「変更前に `dlog why`」と対になるルール:
   `src/core`/`src/app`/`web/app` は抽象のみ扱う(不変条件)。モデルは `--model` >
   `LLM_MODEL` > `LIBRARIAN_MODEL`(後方互換)> プロバイダ既定。env 契約は README
   「LLM プロバイダの選択」。
+- `src/llm/embedding.ts` / `src/app/embed.ts` — 意味検索(ADR-11)。前者は OpenAI 互換
+  `/embeddings` への接続(env 明示のみ・既定の送信先なし)、後者は `embed` / `search` /
+  `eval-search`。ベクトルは `store.ts` が sqlite-vec で扱う。差分への補完(`--semantic`、既定
+  無効)は保存済みベクトルだけを使いモデルを呼ばない。数値は `docs/semantic-baseline.md`。
 - `templates/librarian-review.yml` — 対象リポジトリに配る GitHub Actions テンプレート(§4-④)。
 - `web/` — Phase 3 の Web UI(Next.js、ADR-5)。蔵書目録(ダッシュボード)/ 書架を歩く
   (グラフ可視化)/ 司書に聞く(グラフ近傍 Q&A、要 ANTHROPIC_API_KEY)。store へは
