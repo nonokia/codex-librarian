@@ -6,25 +6,37 @@
 
 ## Stats
 
-- files: 83
-- symbols: 835
-- edges: 4721 (unresolved: 2643)
-- symbols by kind: class=16, function=237, interface=85, method=72, module=83, testblock=191, typealias=14, variable=137
+- files: 86
+- symbols: 871
+- edges: 4922 (unresolved: 2753)
+- symbols by kind: class=16, function=245, interface=90, method=77, module=86, testblock=198, typealias=15, variable=144
 
 ## Files
 
 ### src/app/ask.ts
 
-- variable MAX_SEEDS L17-17
-- variable DEFAULT_ASK_BUDGET L18-18
-- variable DEFAULT_OVERSIZED_FRACTION L19-19
-- interface Cited L21-27
-- interface AskContext L29-33
-- interface AskOptions L35-42
-- function signatureCard L49-54 `(sym: Pick<SymbolRow, 'kind' | 'name' | 'container' | 'signature' | 'doc'>): string`
-- function selectSeeds L56-74 `(store: Store, question: string, opts: AskOptions): Promise<SymbolRow[]>`
-- function buildAskContext L77-135 `(store: Store, roots: RootResolver, question: string, opts: AskOptions = {}): Promise<AskContext | null>`
-- function answer L137-141 `(context: AskContext, provider: LlmProvider): Promise<string>`
+- variable MAX_SEEDS L18-18
+- variable DEFAULT_ASK_BUDGET L19-19
+- variable DEFAULT_OVERSIZED_FRACTION L20-20
+- interface Cited L22-30
+- interface AskContext L32-36
+- interface AskOptions L38-47
+- variable DOC_LABEL L49-49
+- function signatureCard L56-61 `(sym: Pick<SymbolRow, 'kind' | 'name' | 'container' | 'signature' | 'doc'>): string`
+- function selectSeeds L63-81 `(store: Store, question: string, opts: AskOptions): Promise<SymbolRow[]>`
+- function buildAskContext L84-166 `(store: Store, roots: RootResolver, question: string, opts: AskOptions = {}): Promise<AskContext | null>`
+- function answer L168-172 `(context: AskContext, provider: LlmProvider): Promise<string>`
+- interface DocsCase L174-181
+- function evalDocs L184-226 `(store: Store, roots: RootResolver, embedding: EmbeddingProvider, cases: DocsCase[], opts: { repo?: string } = {})`
+
+### src/app/docs.ts
+
+- variable FIXTURE L16-16
+- interface DocsReport L18-23
+- function ingestDocs L26-54 `(store: Store, repo: string, root: string, opts: { include?: string[] } = {}): DocsReport`
+- variable MAX_SECTIONS L56-56
+- variable DOC_BUDGET L57-57
+- function selectSections L60-70 `(store: Store, vector: Float32Array, repo?: string): ScoredSection[]`
 
 ### src/app/embed.ts
 
@@ -32,12 +44,12 @@
 - variable BATCH L20-20
 - interface EmbedReport L22-29
 - function documentText L31-35 `(s: SymbolRow, lines: string[]): string`
-- function embedIndex L37-85 `(store: Store, rootFor: (repo: string) => string | null, provider: EmbeddingProvider, opts: { repo?: string } = {}): Promise<EmbedReport>`
-- function configuredEmbedding L91-93 `(store: Store): EmbeddingProvider | undefined`
-- function semanticSearch L96-109 `(store: Store, provider: EmbeddingProvider, query: string, opts: { limit?: number; repo?: string; tests?: boolean } = {}): Promise<ScoredSymbol[]>`
-- interface SearchCase L111-116
-- interface SearchEvalReport L118-122
-- function evalSearch L125-161 `(store: Store, provider: EmbeddingProvider, cases: SearchCase[], opts: { repo?: string } = {}): Promise<SearchEvalReport>`
+- function embedIndex L37-89 `(store: Store, rootFor: (repo: string) => string | null, provider: EmbeddingProvider, opts: { repo?: string } = {}): Promise<EmbedReport>`
+- function configuredEmbedding L95-97 `(store: Store): EmbeddingProvider | undefined`
+- function semanticSearch L100-113 `(store: Store, provider: EmbeddingProvider, query: string, opts: { limit?: number; repo?: string; tests?: boolean } = {}): Promise<ScoredSymbol[]>`
+- interface SearchCase L115-120
+- interface SearchEvalReport L122-126
+- function evalSearch L129-165 `(store: Store, provider: EmbeddingProvider, cases: SearchCase[], opts: { repo?: string } = {}): Promise<SearchEvalReport>`
 
 ### src/app/eval.ts
 
@@ -126,16 +138,16 @@
 
 ### src/cli.ts
 
-- interface Flags L25-61
-- function parseArgs L63-116 `(argv: string[]): { command: string; positional: string[]; flags: Flags }`
-- function defaultDb L118-121 `(repoRoot?: string): string`
-- function emit L123-125 `(value: unknown, pretty: boolean): void`
-- function fail L127-130 `(message: string): never`
-- variable HELP L132-208
-- function openStore L210-214 `(flags: Flags): Store`
-- function compactSymbol L216-226 `(s: SymbolRow)`
-- function rootResolver L232-240 `(store: Store, flags: Flags): (repo: string) => string | null`
-- function main L242-631 `(): void`
+- interface Flags L26-62
+- function parseArgs L64-117 `(argv: string[]): { command: string; positional: string[]; flags: Flags }`
+- function defaultDb L119-122 `(repoRoot?: string): string`
+- function emit L124-126 `(value: unknown, pretty: boolean): void`
+- function fail L128-131 `(message: string): never`
+- variable HELP L133-215
+- function openStore L217-221 `(flags: Flags): Store`
+- function compactSymbol L223-233 `(s: SymbolRow)`
+- function rootResolver L239-247 `(store: Store, flags: Flags): (repo: string) => string | null`
+- function main L249-654 `(): void`
 
 ### src/core/contextpack.ts
 
@@ -161,6 +173,14 @@
 - function buildMap L45-101 `(store: Store): CodebaseMap`
 - function sortedRecord L104-108 `(rec: Record<string, number>): Record<string, number>`
 - function renderMapMarkdown L110-170 `(map: CodebaseMap): string`
+
+### src/core/markdown.ts
+
+- interface MarkdownSection L4-10
+- variable MAX_CHARS L13-13
+- function splitMarkdown L15-59 `(source: string): MarkdownSection[]`
+- function docKind L62-67 `(path: string): DocKind`
+- function isRetired L70-75 `(path: string, source: string): boolean`
 
 ### src/core/retrieval.ts
 
@@ -288,9 +308,9 @@
 
 ### src/llm/embedding.ts
 
-- interface EmbeddingProvider L13-21
-- interface ResolveEmbeddingOptions L23-29
-- function resolveEmbeddingProvider L31-77 `(opts: ResolveEmbeddingOptions = {}): EmbeddingProvider`
+- interface EmbeddingProvider L13-23
+- interface ResolveEmbeddingOptions L25-31
+- function resolveEmbeddingProvider L33-80 `(opts: ResolveEmbeddingOptions = {}): EmbeddingProvider`
 
 ### src/llm/provider.ts
 
@@ -440,29 +460,38 @@
 - variable SCHEMA_VERSION L139-139
 - variable SCHEMA L141-222
 - variable EMBEDDINGS_SCHEMA L231-237
-- class Store L239-1076
-- method Store.constructor L243-264 `(path: string)`
-- method Store.close L266-268 `(): void`
-- method Store.loadVec L272-284 `(): void`
-- method Store.hasEmbeddings L286-291 `(): boolean`
-- method Store.beginEmbeddingSpace L298-304 `(space: string): void`
-- method Store.assertEmbeddingSpace L306-314 `(space: string): void`
-- method Store.embeddingHashes L316-322 `(): Map<string, string>`
-- method Store.putEmbeddings L324-334 `(rows: { symbolId: string; hash: string; vector: Float32Array }[]): void`
-- method Store.pruneEmbeddings L337-341 `(): number`
-- method Store.nearestToVector L343-345 `(vector: Float32Array, opts: NearestOptions): ScoredSymbol[]`
-- method Store.nearestToSymbol L348-358 `(id: string, opts: NearestOptions): ScoredSymbol[]`
-- method Store.nearest L360-382 `(vector: Uint8Array, opts: NearestOptions): ScoredSymbol[]`
-- method Store.getMeta L384-389 `(key: string): string | null`
-- method Store.setMeta L391-395 `(key: string, value: string): void`
-- method Store.upsertRepo L397-404 `(name: string, root: string): void`
-- method Store.getRepo L406-411 `(name: string): RepoRow | null`
-- method Store.listRepos L413-421 `(): RepoRow[]`
-- method Store.fileHash L423-428 `(repo: string, path: string): string | null`
-- method Store.replaceFile L431-460 `(repo: string, path: string, hash: string, symbols: Omit<SymbolRow, 'repo'>[], edges: EdgeRow[]): void`
-- method Store.removeFiles L462-471 `(repo: string, paths: string[]): void`
-- method Store.listFiles L473-484 `(repo?: string): { repo: string; path: string; hash: string }[]`
-- method Store.stats L486-530 `(): {
+- variable DOCS_SCHEMA L240-252
+- typealias DocKind L254-254
+- interface DocSection L256-266
+- interface ScoredSection L268-270
+- class Store L272-1158
+- method Store.constructor L276-297 `(path: string)`
+- method Store.close L299-301 `(): void`
+- method Store.loadVec L305-317 `(): void`
+- method Store.hasTable L319-321 `(name: string): boolean`
+- method Store.hasEmbeddings L323-325 `(): boolean`
+- method Store.beginEmbeddingSpace L332-338 `(space: string): void`
+- method Store.assertEmbeddingSpace L340-348 `(space: string): void`
+- method Store.embeddingHashes L350-356 `(): Map<string, string>`
+- method Store.putEmbeddings L358-368 `(rows: { symbolId: string; hash: string; vector: Float32Array }[]): void`
+- method Store.pruneEmbeddings L371-374 `(): number`
+- method Store.replaceDocs L378-392 `(repo: string, sections: DocSection[]): void`
+- method Store.hasDocs L394-400 `(repo?: string): boolean`
+- method Store.listSections L402-408 `(repo?: string): DocSection[]`
+- method Store.nearestSections L411-423 `(vector: Float32Array, repo?: string): ScoredSection[]`
+- method Store.nearestToVector L425-427 `(vector: Float32Array, opts: NearestOptions): ScoredSymbol[]`
+- method Store.nearestToSymbol L430-440 `(id: string, opts: NearestOptions): ScoredSymbol[]`
+- method Store.nearest L442-464 `(vector: Uint8Array, opts: NearestOptions): ScoredSymbol[]`
+- method Store.getMeta L466-471 `(key: string): string | null`
+- method Store.setMeta L473-477 `(key: string, value: string): void`
+- method Store.upsertRepo L479-486 `(name: string, root: string): void`
+- method Store.getRepo L488-493 `(name: string): RepoRow | null`
+- method Store.listRepos L495-503 `(): RepoRow[]`
+- method Store.fileHash L505-510 `(repo: string, path: string): string | null`
+- method Store.replaceFile L513-542 `(repo: string, path: string, hash: string, symbols: Omit<SymbolRow, 'repo'>[], edges: EdgeRow[]): void`
+- method Store.removeFiles L544-553 `(repo: string, paths: string[]): void`
+- method Store.listFiles L555-566 `(repo?: string): { repo: string; path: string; hash: string }[]`
+- method Store.stats L568-612 `(): {
     files: number;
     symbols: number;
     edges: number;
@@ -471,15 +500,15 @@
     byExtension: Record<string, number>;
     byRepo: Record<string, { files: number; symbols: number }>;
   }`
-- method Store.statsForRepo L539-553 `(repo: string): { symbols: number; edges: number; unresolvedEdges: number }`
-- method Store.findSymbols L556-568 `(query: string, limit = 20, repo?: string): SymbolRow[]`
-- method Store.symbolsInFile L570-578 `(file: string, repo?: string): SymbolRow[]`
-- method Store.neighborhood L584-609 `(seedId: string, hops: number, limit = 200): NeighborRow[]`
-- method Store.symbolCountsByFile L616-628 `(repo?: string): FileCount[]`
-- method Store.collapsedEdges L641-673 `(repo?: string): CollapsedEdge[]`
-- method Store.edgesOf L675-687 `(id: string): { out: EdgeRow[]; in: EdgeRow[] }`
-- method Store.edgesFromFile L693-708 `(repo: string, file: string): EdgeRow[]`
-- method Store.logRetrieval L712-741 `(entry: {
+- method Store.statsForRepo L621-635 `(repo: string): { symbols: number; edges: number; unresolvedEdges: number }`
+- method Store.findSymbols L638-650 `(query: string, limit = 20, repo?: string): SymbolRow[]`
+- method Store.symbolsInFile L652-660 `(file: string, repo?: string): SymbolRow[]`
+- method Store.neighborhood L666-691 `(seedId: string, hops: number, limit = 200): NeighborRow[]`
+- method Store.symbolCountsByFile L698-710 `(repo?: string): FileCount[]`
+- method Store.collapsedEdges L723-755 `(repo?: string): CollapsedEdge[]`
+- method Store.edgesOf L757-769 `(id: string): { out: EdgeRow[]; in: EdgeRow[] }`
+- method Store.edgesFromFile L775-790 `(repo: string, file: string): EdgeRow[]`
+- method Store.logRetrieval L794-823 `(entry: {
     source: string;
     signature: string;
     strategy: string;
@@ -490,12 +519,12 @@
     usedChars: number;
     latencyMs: number;
   }): number`
-- method Store.updateRetrievalOutcome L743-764 `(id: number, outcome: { sectionsUsed?: string[]; groundedFindings?: number; totalFindings?: number; feedback?: number }): boolean`
-- method Store.listRetrievals L766-770 `(limit = 20): Record<string, unknown>[]`
-- method Store.getPattern L772-780 `(signature: string): { strategy: string; source: string; score: number; baseline: number } | null`
-- method Store.putPattern L782-792 `(signature: string, strategy: string, source: string, score: number, baseline: number): void`
-- method Store.listPatterns L794-798 `(): Record<string, unknown>[]`
-- method Store.recordEval L800-828 `(entry: {
+- method Store.updateRetrievalOutcome L825-846 `(id: number, outcome: { sectionsUsed?: string[]; groundedFindings?: number; totalFindings?: number; feedback?: number }): boolean`
+- method Store.listRetrievals L848-852 `(limit = 20): Record<string, unknown>[]`
+- method Store.getPattern L854-862 `(signature: string): { strategy: string; source: string; score: number; baseline: number } | null`
+- method Store.putPattern L864-874 `(signature: string, strategy: string, source: string, score: number, baseline: number): void`
+- method Store.listPatterns L876-880 `(): Record<string, unknown>[]`
+- method Store.recordEval L882-910 `(entry: {
     golden: string;
     cases: number;
     microRecall: number;
@@ -506,22 +535,23 @@
     usedCache: boolean;
     note?: string;
   }): void`
-- method Store.evalHistory L830-834 `(): Record<string, unknown>[]`
-- method Store.resolvedEdgesJoined L841-874 `(): JoinedEdge[]`
-- method Store.unresolvedSummary L877-886 `(): { name: string; kind: EdgeKind; count: number }[]`
-- method Store.symbolById L888-893 `(id: string): SymbolRow | null`
-- method Store.unresolvedEdges L900-917 `(repo?: string): UnresolvedEdge[]`
-- method Store.topLevelSymbolsNamed L925-935 `(repo: string, name: string): SymbolRow[]`
-- method Store.dispatchTargets L946-956 `(repo: string, controllerClass: string, action: string): SymbolRow[]`
-- method Store.moduleSymbol L958-963 `(repo: string, file: string): SymbolRow | null`
-- method Store.linkEdges L971-992 `(links: { fromId: string; toName: string; kind: EdgeKind; toId: string }[]): number`
-- method Store.crossRepoEdges L995-997 `(): JoinedEdge[]`
-- method Store.countCrossRepoEdges L999-1008 `(): number`
-- method Store.countResolvedDispatches L1011-1016 `(): number`
-- method Store.unlinkDispatches L1024-1046 `(): number`
-- method Store.unlinkCrossRepo L1049-1075 `(): number`
-- function rowToSymbol L1078-1092 `(r: unknown): SymbolRow`
-- function vectorBlob L1094-1096 `(v: Float32Array): Uint8Array`
+- method Store.evalHistory L912-916 `(): Record<string, unknown>[]`
+- method Store.resolvedEdgesJoined L923-956 `(): JoinedEdge[]`
+- method Store.unresolvedSummary L959-968 `(): { name: string; kind: EdgeKind; count: number }[]`
+- method Store.symbolById L970-975 `(id: string): SymbolRow | null`
+- method Store.unresolvedEdges L982-999 `(repo?: string): UnresolvedEdge[]`
+- method Store.topLevelSymbolsNamed L1007-1017 `(repo: string, name: string): SymbolRow[]`
+- method Store.dispatchTargets L1028-1038 `(repo: string, controllerClass: string, action: string): SymbolRow[]`
+- method Store.moduleSymbol L1040-1045 `(repo: string, file: string): SymbolRow | null`
+- method Store.linkEdges L1053-1074 `(links: { fromId: string; toName: string; kind: EdgeKind; toId: string }[]): number`
+- method Store.crossRepoEdges L1077-1079 `(): JoinedEdge[]`
+- method Store.countCrossRepoEdges L1081-1090 `(): number`
+- method Store.countResolvedDispatches L1093-1098 `(): number`
+- method Store.unlinkDispatches L1106-1128 `(): number`
+- method Store.unlinkCrossRepo L1131-1157 `(): number`
+- function rowToSection L1160-1171 `(r: Record<string, unknown>): DocSection`
+- function rowToSymbol L1173-1187 `(r: unknown): SymbolRow`
+- function vectorBlob L1189-1191 `(v: Float32Array): Uint8Array`
 
 ### src/test/ask.test.ts
 
@@ -594,6 +624,18 @@
 - testblock test(ambiguous controller class is refused, not tiebroken) L166-193
 - testblock test(resolve-dispatches is idempotent, reversible, and dry-run writes nothing) L195-215
 - testblock test(eval A/B: resolving dispatches lifts recall from partial to perfect) L217-231
+
+### src/test/docs.test.ts
+
+- variable embedding L15-21
+- testblock test(splitMarkdown keeps the heading path and line spans, and ignores # inside fences) L23-34
+- testblock test(a long section is cut at blank lines, never inside a paragraph or a fence) L36-40
+- testblock test(kind and retirement come from the path and the status line) L42-51
+- function repo L53-61 `()`
+- testblock test(ask cites documents in their own section, and only once they are embedded) L63-75
+- testblock test(sections never surface as symbols, and a deleted document leaves nothing behind) L77-87
+- testblock test(questions use the docs prefix when one is configured) L89-97
+- testblock test(evalDocs counts a passage only when it is in the context, not in the question) L99-108
 
 ### src/test/embed.test.ts
 
@@ -988,9 +1030,9 @@
 
 ### web/components/AskPanel.tsx
 
-- interface Cited L5-11
-- function AskPanel L13-102 `()`
-- function AskPanel.ask L20-46 `()`
+- interface Cited L5-12
+- function AskPanel L14-108 `()`
+- function AskPanel.ask L21-47 `()`
 
 ### web/components/EvalChart.tsx
 
@@ -1080,12 +1122,16 @@
 
 ## Imports (file → file)
 
+- src/app/ask.ts → src/app/docs.ts
 - src/app/ask.ts → src/app/embed.ts
 - src/app/ask.ts → src/core/contextpack.ts
 - src/app/ask.ts → src/core/retrieval.ts
 - src/app/ask.ts → src/llm/embedding.ts
 - src/app/ask.ts → src/llm/provider.ts
 - src/app/ask.ts → src/store/store.ts
+- src/app/docs.ts → src/app/index.ts
+- src/app/docs.ts → src/core/markdown.ts
+- src/app/docs.ts → src/store/store.ts
 - src/app/embed.ts → src/app/eval.ts
 - src/app/embed.ts → src/core/contextpack.ts
 - src/app/embed.ts → src/llm/embedding.ts
@@ -1120,6 +1166,7 @@
 - src/app/review.ts → src/llm/provider.ts
 - src/app/review.ts → src/llm/registry.ts
 - src/cli.ts → src/app/ask.ts
+- src/cli.ts → src/app/docs.ts
 - src/cli.ts → src/app/embed.ts
 - src/cli.ts → src/app/eval.ts
 - src/cli.ts → src/app/index.ts
@@ -1138,6 +1185,7 @@
 - src/cli.ts → src/store/store.ts
 - src/core/contextpack.ts → src/core/retrieval.ts
 - src/core/map.ts → src/store/store.ts
+- src/core/markdown.ts → src/store/store.ts
 - src/core/retrieval.ts → src/core/diff.ts
 - src/core/retrieval.ts → src/store/store.ts
 - src/extractors/dockerfile.ts → src/extractors/subprocess.ts
@@ -1202,6 +1250,13 @@
 - src/test/dispatches.test.ts → src/app/index.ts
 - src/test/dispatches.test.ts → src/app/resolve-dispatches.ts
 - src/test/dispatches.test.ts → src/store/store.ts
+- src/test/docs.test.ts → src/app/ask.ts
+- src/test/docs.test.ts → src/app/docs.ts
+- src/test/docs.test.ts → src/app/embed.ts
+- src/test/docs.test.ts → src/app/index.ts
+- src/test/docs.test.ts → src/core/markdown.ts
+- src/test/docs.test.ts → src/llm/embedding.ts
+- src/test/docs.test.ts → src/store/store.ts
 - src/test/embed.test.ts → src/app/embed.ts
 - src/test/embed.test.ts → src/app/index.ts
 - src/test/embed.test.ts → src/core/contextpack.ts
@@ -1346,15 +1401,24 @@
 - src/app/ask.ts buildAskContext —references→ src/app/ask.ts Cited
 - src/app/ask.ts buildAskContext —references→ src/app/ask.ts DEFAULT_ASK_BUDGET
 - src/app/ask.ts buildAskContext —references→ src/app/ask.ts DEFAULT_OVERSIZED_FRACTION
+- src/app/ask.ts buildAskContext —references→ src/app/ask.ts DOC_LABEL
 - src/app/ask.ts buildAskContext —calls→ src/app/ask.ts selectSeeds
 - src/app/ask.ts buildAskContext —calls→ src/app/ask.ts signatureCard
 - src/app/ask.ts buildAskContext —references→ src/app/ask.ts signatureCard
+- src/app/ask.ts buildAskContext —calls→ src/app/docs.ts selectSections
 - src/app/ask.ts buildAskContext —references→ src/core/contextpack.ts isTest
 - src/app/ask.ts buildAskContext —references→ src/core/retrieval.ts ContextItem
 - src/app/ask.ts buildAskContext —references→ src/core/retrieval.ts RootResolver
 - src/app/ask.ts buildAskContext —references→ src/core/retrieval.ts Seed
 - src/app/ask.ts buildAskContext —calls→ src/core/retrieval.ts expandContext
+- src/app/ask.ts buildAskContext —calls→ src/llm/embedding.ts EmbeddingProvider
 - src/app/ask.ts buildAskContext —references→ src/store/store.ts Store
+- src/app/ask.ts buildAskContext —calls→ src/store/store.ts Store.hasDocs
+- src/app/ask.ts evalDocs —references→ src/app/ask.ts DocsCase
+- src/app/ask.ts evalDocs —calls→ src/app/ask.ts buildAskContext
+- src/app/ask.ts evalDocs —references→ src/core/retrieval.ts RootResolver
+- src/app/ask.ts evalDocs —references→ src/llm/embedding.ts EmbeddingProvider
+- src/app/ask.ts evalDocs —references→ src/store/store.ts Store
 - src/app/ask.ts selectSeeds —references→ src/app/ask.ts AskOptions
 - src/app/ask.ts selectSeeds —references→ src/app/ask.ts MAX_SEEDS
 - src/app/ask.ts selectSeeds —calls→ src/app/embed.ts semanticSearch
@@ -1362,6 +1426,20 @@
 - src/app/ask.ts selectSeeds —references→ src/store/store.ts SymbolRow
 - src/app/ask.ts selectSeeds —calls→ src/store/store.ts Store.findSymbols
 - src/app/ask.ts signatureCard —references→ src/store/store.ts SymbolRow
+- src/app/docs.ts ingestDocs —references→ src/app/docs.ts DocsReport
+- src/app/docs.ts ingestDocs —references→ src/app/docs.ts FIXTURE
+- src/app/docs.ts ingestDocs —calls→ src/app/index.ts discoverSourceFiles
+- src/app/docs.ts ingestDocs —calls→ src/core/markdown.ts docKind
+- src/app/docs.ts ingestDocs —calls→ src/core/markdown.ts isRetired
+- src/app/docs.ts ingestDocs —calls→ src/core/markdown.ts splitMarkdown
+- src/app/docs.ts ingestDocs —references→ src/store/store.ts DocSection
+- src/app/docs.ts ingestDocs —references→ src/store/store.ts Store
+- src/app/docs.ts ingestDocs —calls→ src/store/store.ts Store.replaceDocs
+- src/app/docs.ts selectSections —references→ src/app/docs.ts DOC_BUDGET
+- src/app/docs.ts selectSections —references→ src/app/docs.ts MAX_SECTIONS
+- src/app/docs.ts selectSections —references→ src/store/store.ts ScoredSection
+- src/app/docs.ts selectSections —references→ src/store/store.ts Store
+- src/app/docs.ts selectSections —calls→ src/store/store.ts Store.nearestSections
 - src/app/embed.ts SearchCase —references→ src/app/eval.ts ExpectedEntry
 - src/app/embed.ts configuredEmbedding —references→ src/llm/embedding.ts EmbeddingProvider
 - src/app/embed.ts configuredEmbedding —calls→ src/llm/embedding.ts resolveEmbeddingProvider
@@ -1371,6 +1449,7 @@
 - src/app/embed.ts documentText —references→ src/store/store.ts SymbolRow
 - src/app/embed.ts embedIndex —references→ src/app/embed.ts BATCH
 - src/app/embed.ts embedIndex —references→ src/app/embed.ts EmbedReport
+- src/app/embed.ts embedIndex —references→ src/app/embed.ts MAX_CHARS
 - src/app/embed.ts embedIndex —calls→ src/app/embed.ts documentText
 - src/app/embed.ts embedIndex —calls→ src/llm/embedding.ts EmbeddingProvider
 - src/app/embed.ts embedIndex —references→ src/llm/embedding.ts EmbeddingProvider
@@ -1378,6 +1457,7 @@
 - src/app/embed.ts embedIndex —calls→ src/store/store.ts Store.beginEmbeddingSpace
 - src/app/embed.ts embedIndex —calls→ src/store/store.ts Store.embeddingHashes
 - src/app/embed.ts embedIndex —calls→ src/store/store.ts Store.listFiles
+- src/app/embed.ts embedIndex —calls→ src/store/store.ts Store.listSections
 - src/app/embed.ts embedIndex —calls→ src/store/store.ts Store.pruneEmbeddings
 - src/app/embed.ts embedIndex —calls→ src/store/store.ts Store.putEmbeddings
 - src/app/embed.ts embedIndex —calls→ src/store/store.ts Store.symbolsInFile
@@ -1561,8 +1641,11 @@
 - src/app/review.ts generateReview —calls→ src/llm/registry.ts resolveProvider
 - src/app/review.ts renderReviewMarkdown —references→ src/app/review.ts ReviewResult
 - src/cli.ts compactSymbol —references→ src/store/store.ts SymbolRow
+- src/cli.ts main —references→ src/app/ask.ts DocsCase
 - src/cli.ts main —calls→ src/app/ask.ts answer
 - src/cli.ts main —calls→ src/app/ask.ts buildAskContext
+- src/cli.ts main —calls→ src/app/ask.ts evalDocs
+- src/cli.ts main —calls→ src/app/docs.ts ingestDocs
 - src/cli.ts main —references→ src/app/embed.ts SearchCase
 - src/cli.ts main —calls→ src/app/embed.ts configuredEmbedding
 - src/cli.ts main —calls→ src/app/embed.ts embedIndex
@@ -1657,6 +1740,9 @@
 - src/core/map.ts buildMap —calls→ src/store/store.ts Store.symbolsInFile
 - src/core/map.ts buildMap —calls→ src/store/store.ts Store.unresolvedSummary
 - src/core/map.ts renderMapMarkdown —references→ src/core/map.ts CodebaseMap
+- src/core/markdown.ts docKind —references→ src/store/store.ts DocKind
+- src/core/markdown.ts splitMarkdown —references→ src/core/markdown.ts MAX_CHARS
+- src/core/markdown.ts splitMarkdown —references→ src/core/markdown.ts MarkdownSection
 - src/core/retrieval.ts Candidate —references→ src/store/store.ts SymbolRow
 - src/core/retrieval.ts ContextPack —references→ src/core/retrieval.ts ContextItem
 - src/core/retrieval.ts ContextPack —references→ src/core/retrieval.ts Strategy
@@ -1980,6 +2066,7 @@
 - src/protocol/scip.ts scipRangeToSpan —references→ src/protocol/scip.ts ScipSingleLineRange
 - src/protocol/scip.ts spanToScipRange —references→ src/protocol/scip.ts ScipMultiLineRange
 - src/store/store.ts CollapsedEdge —references→ src/store/store.ts EdgeKind
+- src/store/store.ts DocSection —references→ src/store/store.ts DocKind
 - src/store/store.ts EdgeEndpoint —references→ src/store/store.ts SymbolKind
 - src/store/store.ts EdgeRow —references→ src/store/store.ts EdgeKind
 - src/store/store.ts JoinedEdge —references→ src/store/store.ts EdgeEndpoint
@@ -1989,10 +2076,14 @@
 - src/store/store.ts NeighborRow —references→ src/store/store.ts EdgeKind
 - src/store/store.ts NeighborRow —extends→ src/store/store.ts SymbolRow
 - src/store/store.ts NeighborRow —references→ src/store/store.ts SymbolRow
+- src/store/store.ts ScoredSection —extends→ src/store/store.ts DocSection
+- src/store/store.ts ScoredSection —references→ src/store/store.ts DocSection
 - src/store/store.ts ScoredSymbol —extends→ src/store/store.ts SymbolRow
 - src/store/store.ts ScoredSymbol —references→ src/store/store.ts SymbolRow
 - src/store/store.ts SymbolRow —references→ src/store/store.ts SymbolKind
 - src/store/store.ts UnresolvedEdge —references→ src/store/store.ts EdgeKind
+- src/store/store.ts rowToSection —references→ src/store/store.ts DocKind
+- src/store/store.ts rowToSection —references→ src/store/store.ts DocSection
 - src/store/store.ts rowToSymbol —references→ src/store/store.ts SymbolKind
 - src/store/store.ts rowToSymbol —references→ src/store/store.ts SymbolRow
 - src/store/store.ts Store.assertEmbeddingSpace —calls→ src/store/store.ts Store.getMeta
@@ -2017,8 +2108,13 @@
 - src/store/store.ts Store.findSymbols —references→ src/store/store.ts SymbolRow
 - src/store/store.ts Store.findSymbols —references→ src/store/store.ts rowToSymbol
 - src/store/store.ts Store.getRepo —references→ src/store/store.ts RepoRow
+- src/store/store.ts Store.hasDocs —calls→ src/store/store.ts Store.hasTable
+- src/store/store.ts Store.hasEmbeddings —calls→ src/store/store.ts Store.hasTable
 - src/store/store.ts Store.linkEdges —references→ src/store/store.ts EdgeKind
 - src/store/store.ts Store.listRepos —references→ src/store/store.ts RepoRow
+- src/store/store.ts Store.listSections —references→ src/store/store.ts DocSection
+- src/store/store.ts Store.listSections —references→ src/store/store.ts rowToSection
+- src/store/store.ts Store.listSections —calls→ src/store/store.ts Store.hasTable
 - src/store/store.ts Store.moduleSymbol —references→ src/store/store.ts SymbolRow
 - src/store/store.ts Store.moduleSymbol —calls→ src/store/store.ts rowToSymbol
 - src/store/store.ts Store.nearest —calls→ src/store/store.ts NearestOptions
@@ -2026,6 +2122,12 @@
 - src/store/store.ts Store.nearest —references→ src/store/store.ts ScoredSymbol
 - src/store/store.ts Store.nearest —calls→ src/store/store.ts rowToSymbol
 - src/store/store.ts Store.nearest —calls→ src/store/store.ts Store.loadVec
+- src/store/store.ts Store.nearestSections —references→ src/store/store.ts ScoredSection
+- src/store/store.ts Store.nearestSections —calls→ src/store/store.ts rowToSection
+- src/store/store.ts Store.nearestSections —calls→ src/store/store.ts vectorBlob
+- src/store/store.ts Store.nearestSections —calls→ src/store/store.ts Store.hasEmbeddings
+- src/store/store.ts Store.nearestSections —calls→ src/store/store.ts Store.hasTable
+- src/store/store.ts Store.nearestSections —calls→ src/store/store.ts Store.loadVec
 - src/store/store.ts Store.nearestToSymbol —references→ src/store/store.ts NearestOptions
 - src/store/store.ts Store.nearestToSymbol —references→ src/store/store.ts ScoredSymbol
 - src/store/store.ts Store.nearestToSymbol —calls→ src/store/store.ts Store.nearest
@@ -2036,7 +2138,10 @@
 - src/store/store.ts Store.neighborhood —references→ src/store/store.ts EdgeKind
 - src/store/store.ts Store.neighborhood —references→ src/store/store.ts NeighborRow
 - src/store/store.ts Store.neighborhood —calls→ src/store/store.ts rowToSymbol
+- src/store/store.ts Store.pruneEmbeddings —calls→ src/store/store.ts Store.hasTable
 - src/store/store.ts Store.putEmbeddings —calls→ src/store/store.ts vectorBlob
+- src/store/store.ts Store.replaceDocs —references→ src/store/store.ts DOCS_SCHEMA
+- src/store/store.ts Store.replaceDocs —references→ src/store/store.ts DocSection
 - src/store/store.ts Store.replaceFile —references→ src/store/store.ts EdgeRow
 - src/store/store.ts Store.replaceFile —references→ src/store/store.ts SymbolRow
 - src/store/store.ts Store.resolvedEdgesJoined —references→ src/store/store.ts EdgeKind
@@ -2240,6 +2345,34 @@
 - src/test/dispatches.test.ts test(resolve-dispatches is idempotent, reversible, and dry-run writes nothing) —calls→ src/test/dispatches.test.ts hasDispatch
 - src/test/dispatches.test.ts test(resolve-dispatches is idempotent, reversible, and dry-run writes nothing) —references→ src/test/dispatches.test.ts hasPhp
 - src/test/dispatches.test.ts test(resolve-dispatches is idempotent, reversible, and dry-run writes nothing) —calls→ src/test/dispatches.test.ts indexedFixture
+- src/test/docs.test.ts embedding —references→ src/llm/embedding.ts EmbeddingProvider
+- src/test/docs.test.ts repo —calls→ src/app/index.ts indexRepo
+- src/test/docs.test.ts repo —calls→ src/store/store.ts Store
+- src/test/docs.test.ts test(a long section is cut at blank lines, never inside a paragraph or a fence) —calls→ src/core/markdown.ts splitMarkdown
+- src/test/docs.test.ts test(ask cites documents in their own section, and only once they are embedded) —calls→ src/app/ask.ts buildAskContext
+- src/test/docs.test.ts test(ask cites documents in their own section, and only once they are embedded) —calls→ src/app/docs.ts ingestDocs
+- src/test/docs.test.ts test(ask cites documents in their own section, and only once they are embedded) —calls→ src/app/embed.ts embedIndex
+- src/test/docs.test.ts test(ask cites documents in their own section, and only once they are embedded) —references→ src/test/docs.test.ts embedding
+- src/test/docs.test.ts test(ask cites documents in their own section, and only once they are embedded) —calls→ src/test/docs.test.ts repo
+- src/test/docs.test.ts test(evalDocs counts a passage only when it is in the context, not in the question) —calls→ src/app/ask.ts evalDocs
+- src/test/docs.test.ts test(evalDocs counts a passage only when it is in the context, not in the question) —calls→ src/app/docs.ts ingestDocs
+- src/test/docs.test.ts test(evalDocs counts a passage only when it is in the context, not in the question) —calls→ src/app/embed.ts embedIndex
+- src/test/docs.test.ts test(evalDocs counts a passage only when it is in the context, not in the question) —references→ src/test/docs.test.ts embedding
+- src/test/docs.test.ts test(evalDocs counts a passage only when it is in the context, not in the question) —calls→ src/test/docs.test.ts repo
+- src/test/docs.test.ts test(kind and retirement come from the path and the status line) —calls→ src/core/markdown.ts docKind
+- src/test/docs.test.ts test(kind and retirement come from the path and the status line) —calls→ src/core/markdown.ts isRetired
+- src/test/docs.test.ts test(questions use the docs prefix when one is configured) —calls→ src/app/ask.ts buildAskContext
+- src/test/docs.test.ts test(questions use the docs prefix when one is configured) —calls→ src/app/docs.ts ingestDocs
+- src/test/docs.test.ts test(questions use the docs prefix when one is configured) —calls→ src/app/embed.ts embedIndex
+- src/test/docs.test.ts test(questions use the docs prefix when one is configured) —calls→ src/llm/embedding.ts EmbeddingProvider
+- src/test/docs.test.ts test(questions use the docs prefix when one is configured) —references→ src/test/docs.test.ts embedding
+- src/test/docs.test.ts test(questions use the docs prefix when one is configured) —calls→ src/test/docs.test.ts repo
+- src/test/docs.test.ts test(sections never surface as symbols, and a deleted document leaves nothing behind) —calls→ src/app/docs.ts ingestDocs
+- src/test/docs.test.ts test(sections never surface as symbols, and a deleted document leaves nothing behind) —calls→ src/app/embed.ts embedIndex
+- src/test/docs.test.ts test(sections never surface as symbols, and a deleted document leaves nothing behind) —calls→ src/app/embed.ts semanticSearch
+- src/test/docs.test.ts test(sections never surface as symbols, and a deleted document leaves nothing behind) —references→ src/test/docs.test.ts embedding
+- src/test/docs.test.ts test(sections never surface as symbols, and a deleted document leaves nothing behind) —calls→ src/test/docs.test.ts repo
+- src/test/docs.test.ts test(splitMarkdown keeps the heading path and line spans, and ignores # inside fences) —calls→ src/core/markdown.ts splitMarkdown
 - src/test/embed.test.ts fake —references→ src/llm/embedding.ts EmbeddingProvider
 - src/test/embed.test.ts fake —references→ src/test/embed.test.ts KEYWORDS
 - src/test/embed.test.ts repo —calls→ src/app/index.ts indexRepo
@@ -3164,117 +3297,119 @@
 
 ## Unresolved (aggregated)
 
-- 130× equal (calls)
-- 115× node:path#join (calls)
-- 112× map (calls)
-- 92× ok (calls)
-- 66× some (calls)
-- 61× deepEqual (calls)
-- 49× node:fs#mkdtempSync (calls)
-- 49× node:os#tmpdir (calls)
-- 46× prepare (calls)
-- 45× get (calls)
-- 45× node:fs#writeFileSync (calls)
-- 45× node:path (imports)
-- 44× filter (calls)
-- 44× node:fs (imports)
-- 43× stringify (calls)
-- 40× node:path#join (imports)
-- 39× Error (calls)
-- 38× node:fs#rmSync (calls)
+- 133× equal (calls)
+- 122× map (calls)
+- 118× node:path#join (calls)
+- 94× ok (calls)
+- 69× some (calls)
+- 66× deepEqual (calls)
+- 51× prepare (calls)
+- 50× node:fs#mkdtempSync (calls)
+- 50× node:os#tmpdir (calls)
+- 48× get (calls)
+- 47× filter (calls)
+- 47× node:path (imports)
+- 46× node:fs (imports)
+- 46× node:fs#writeFileSync (calls)
+- 44× stringify (calls)
+- 42× node:path#join (imports)
+- 41× push (calls)
+- 40× Error (calls)
+- 39× node:fs#rmSync (calls)
 - 37× find (calls)
-- 36× push (calls)
+- 34× join (calls)
 - 34× node:child_process#spawnSync (calls)
-- 31× Map (calls)
-- 31× join (calls)
-- 29× slice (calls)
-- 28× node:assert/strict (imports)
-- 28× node:test (imports)
-- 28× split (calls)
+- 33× slice (calls)
+- 32× Map (calls)
+- 30× split (calls)
+- 29× node:assert/strict (imports)
+- 29× node:test (imports)
+- 28× node:test#test (calls)
+- 28× node:test#test (imports)
 - 27× Set (calls)
+- 27× node:fs#writeFileSync (imports)
 - 27× node:path#resolve (calls)
-- 27× node:test#test (calls)
-- 27× node:test#test (imports)
+- 26× all (calls)
 - 26× has (calls)
-- 26× node:fs#writeFileSync (imports)
+- 26× includes (calls)
+- 26× node:fs#mkdtempSync (imports)
+- 26× node:os (imports)
+- 26× node:os#tmpdir (imports)
 - 26× node:path#dirname (calls)
 - 26× parse (calls)
-- 25× includes (calls)
-- 25× node:fs#mkdtempSync (imports)
-- 25× node:os (imports)
-- 25× node:os#tmpdir (imports)
 - 25× node:path#dirname (imports)
 - 25× node:path#resolve (imports)
-- 24× all (calls)
 - 23× node:fs#existsSync (calls)
-- 22× node:fs#mkdirSync (calls)
+- 23× node:fs#mkdirSync (calls)
+- 22× set (calls)
 - 21× node:url (imports)
 - 21× node:url#fileURLToPath (calls)
 - 21× node:url#fileURLToPath (imports)
-- 21× set (calls)
+- 18× node:fs#rmSync (imports)
 - 18× sort (calls)
-- 17× node:fs#rmSync (imports)
-- 15× node:fs#mkdirSync (imports)
+- 16× node:fs#mkdirSync (imports)
+- 15× run (calls)
+- 15× startsWith (calls)
 - 15× throws (calls)
+- 14× exec (calls)
 - 14× json (calls)
-- 14× run (calls)
+- 14× test (calls)
 - 13× node:child_process (imports)
 - 13× node:child_process#spawnSync (imports)
-- 13× startsWith (calls)
 - 12× node:fs#existsSync (imports)
-- 11× exec (calls)
-- 11× node:fs#readFileSync (calls)
+- 12× node:fs#readFileSync (calls)
+- 11× node:fs#readFileSync (imports)
 - 10× endsWith (calls)
-- 10× node:fs#readFileSync (imports)
-- 10× test (calls)
+- 10× match (calls)
 - 9× @scip-code/scip (imports)
 - 9× add (calls)
 - 9× isArray (calls)
-- 9× match (calls)
 - 9× max (calls)
 - 9× node:path#delimiter (imports)
 - 8× keys (calls)
 - 8× now (calls)
+- 8× round (calls)
+- 8× trim (calls)
 - 8× values (calls)
 - 7× @/lib/librarian (imports)
 - 7× @/lib/librarian#openLibrarian (calls)
 - 7× @/lib/librarian#openLibrarian (imports)
 - 7× @scip-code/scip#SymbolRole (imports)
 - 7× Number (calls)
+- 7× digest (calls)
 - 7× entries (calls)
-- 7× round (calls)
-- 7× trim (calls)
-- 6× digest (calls)
+- 7× node:crypto#createHash (calls)
+- 7× update (calls)
 - 6× fetch (calls)
 - 6× localeCompare (calls)
 - 6× next/server (imports)
 - 6× next/server#NextResponse (imports)
-- 6× node:crypto#createHash (calls)
-- 6× update (calls)
+- 6× node:crypto (imports)
+- 6× node:crypto#createHash (imports)
+- 6× replace (calls)
 - 5× @scip-code/scip#SymbolInformation_Kind (imports)
 - 5× String (calls)
 - 5× error (calls)
 - 5× every (calls)
+- 5× from (calls)
 - 5× next/server#NextRequest (imports)
-- 5× node:crypto (imports)
-- 5× node:crypto#createHash (imports)
+- 5× node:path#relative (calls)
+- 5× node:path#relative (imports)
+- 5× node:path#sep (imports)
 - 5× react (imports)
 - 5× react#useState (calls)
-- 5× replace (calls)
 - 5× then (calls)
 - 4× @/lib/graph (imports)
 - 4× @scip-code/scip#Index (imports)
 - 4× close (calls)
-- 4× from (calls)
+- 4× indexOf (calls)
 - 4× isIdentifier (calls)
 - 4× isInteger (calls)
 - 4× lastIndexOf (calls)
 - 4× min (calls)
 - 4× node:path#basename (calls)
-- 4× node:path#relative (calls)
-- 4× node:path#relative (imports)
-- 4× node:path#sep (imports)
 - 4× react#useState (imports)
+- 4× reduce (calls)
 - 4× rejects (calls)
 - 3× @/lib/graph#KIND_COLOR (imports)
 - 3× @/lib/graph#Sym (imports)
@@ -3292,11 +3427,11 @@
 - 3× node:sqlite (imports)
 - 3× node:sqlite#DatabaseSync (calls)
 - 3× node:sqlite#DatabaseSync (imports)
+- 3× pop (calls)
 - 3× react#useEffect (calls)
 - 3× react#useEffect (imports)
 - 3× react#useMemo (calls)
 - 3× react#useMemo (imports)
-- 3× reduce (calls)
 - 2× @/lib/graph#EDGE_KINDS (imports)
 - 2× @/lib/graph#EdgeKind (imports)
 - 2× @/lib/graph#edgeDash (calls)
@@ -3312,7 +3447,6 @@
 - 2× doesNotMatch (calls)
 - 2× enableLoadExtension (calls)
 - 2× forEach (calls)
-- 2× indexOf (calls)
 - 2× isClassDeclaration (calls)
 - 2× isConstructorDeclaration (calls)
 - 2× isEnumDeclaration (calls)
@@ -3329,7 +3463,7 @@
 - 2× node:path#extname (calls)
 - 2× node:path#extname (imports)
 - 2× notEqual (calls)
-- 2× pop (calls)
+- 2× repeat (calls)
 - 2× symbolById (calls)
 - 2× text (calls)
 - 2× toFixed (calls)
@@ -3404,6 +3538,7 @@
 - 1× findSymbols (calls)
 - 1× floor (calls)
 - 1× forEachChild (calls)
+- 1× fromEntries (calls)
 - 1× getAliasedSymbol (calls)
 - 1× getEnd (calls)
 - 1× getJSDocCommentsAndTags (calls)
@@ -3446,7 +3581,6 @@
 - 1× node:path#isAbsolute (imports)
 - 1× react#useCallback (calls)
 - 1× react#useCallback (imports)
-- 1× repeat (calls)
 - 1× replaceAll (calls)
 - 1× sin (calls)
 - 1× splice (calls)
