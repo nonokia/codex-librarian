@@ -1,0 +1,163 @@
+{
+  "description": "外部リポジトリ Fission-AI/OpenSpec@cbd4eddfba9997ad58bdc51c69b3f1d39013a239 の文書に答えがある質問(文書は英語、質問は日本語)。evidence はいずれか 1 つが文脈に入れば正解。取り込みの実装より前に、文書を読んで作成。",
+  "cases": [
+    {
+      "id": "od-001",
+      "question": "利用状況の収集が、同意してから始まる方式ではなく最初から有効なのはなぜ?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "openspec/changes/archive/2026-01-09-add-posthog-analytics/design.md",
+          "contains": "Opt-in typically yields ~3% participation"
+        }
+      ]
+    },
+    {
+      "id": "od-002",
+      "question": "成果物の進み具合を、専用の状態ファイルに記録しないのはなぜ?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "openspec/changes/archive/2025-12-24-add-artifact-graph-core/design.md",
+          "contains": "no sync issues between state file and actual files"
+        }
+      ]
+    },
+    {
+      "id": "od-003",
+      "question": "プロジェクト設定の形式に JSON ではなく YAML を選んだ理由は?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "openspec/changes/archive/2026-02-17-project-config/design.md",
+          "contains": "More strict, but poor multi-line string UX"
+        }
+      ]
+    },
+    {
+      "id": "od-004",
+      "question": "仕様の差分を、ファイル全体ではなく要求ごとに表示するのはなぜ?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "openspec/changes/archive/2026-10-19-spec-diffs/design.md",
+          "contains": "shows context from unchanged requirements that were copied verbatim"
+        }
+      ]
+    },
+    {
+      "id": "od-005",
+      "question": "差分の計算に OS の diff コマンドを使わないのはなぜ?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "openspec/changes/archive/2026-10-19-spec-diffs/design.md",
+          "contains": "Windows lacks `diff` by default"
+        }
+      ]
+    },
+    {
+      "id": "od-006",
+      "question": "仕様書と設計書には、それぞれ何を書けばよい?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "docs/faq.md",
+          "contains": "If implementation could change without changing externally visible behavior"
+        },
+        {
+          "file": "docs/writing-specs.md",
+          "contains": "Keep the *how*"
+        }
+      ]
+    },
+    {
+      "id": "od-007",
+      "question": "利用者の匿名 ID を、マシンの情報から作らないのはなぜ?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "openspec/changes/archive/2026-01-09-add-posthog-analytics/design.md",
+          "contains": "Feels invasive, fingerprint-like"
+        }
+      ]
+    },
+    {
+      "id": "od-008",
+      "question": "openspec フォルダは git にコミットすべき?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "docs/faq.md",
+          "contains": "Your specs, active changes, and archive are part of your project's history"
+        }
+      ]
+    },
+    {
+      "id": "od-009",
+      "question": "getGlobalConfig が読み込んだ設定をキャッシュしないのはなぜ?",
+      "namesCode": true,
+      "evidence": [
+        {
+          "file": "openspec/changes/archive/2025-12-20-add-global-config-dir/design.md",
+          "contains": "caching adds complexity without benefit"
+        }
+      ]
+    },
+    {
+      "id": "od-010",
+      "question": "getGlobalConfigDir がホーム直下の専用フォルダを使わないのはなぜ?",
+      "namesCode": true,
+      "evidence": [
+        {
+          "file": "openspec/changes/archive/2025-12-20-add-global-config-dir/design.md",
+          "contains": "Simple but clutters home directory"
+        }
+      ]
+    },
+    {
+      "id": "od-011",
+      "question": "CommandAdapterRegistry に Codex 用のアダプタが無いのはなぜ?",
+      "namesCode": true,
+      "evidence": [
+        {
+          "file": "openspec/changes/archive/2026-10-19-make-codex-skills-only/design.md",
+          "contains": "Codex should no longer have a registered command adapter"
+        }
+      ]
+    },
+    {
+      "id": "od-012",
+      "question": "ArtifactGraph の順序計算に Kahn のアルゴリズムを選んだ理由は?",
+      "namesCode": true,
+      "evidence": [
+        {
+          "file": "openspec/changes/archive/2025-12-24-add-artifact-graph-core/design.md",
+          "contains": "Naturally detects cycles during execution"
+        }
+      ]
+    },
+    {
+      "id": "od-013",
+      "question": "cleanupLegacyArtifacts は、Codex のグローバルなプロンプトを名前のパターンだけで消さない。なぜ?",
+      "namesCode": true,
+      "evidence": [
+        {
+          "file": "openspec/changes/archive/2026-10-19-make-codex-skills-only/design.md",
+          "contains": "Global Codex prompts live in a user-owned directory outside the repository"
+        }
+      ]
+    },
+    {
+      "id": "od-014",
+      "question": "readStorePointer が読む新しい形式に古い CLI が出会うとエラーで止まる。なぜ共有の場所に自動で切り替えない?",
+      "namesCode": true,
+      "evidence": [
+        {
+          "file": "openspec/changes/archive/2026-12-10-add-dedicated-store-checkouts/design.md",
+          "contains": "a quiet fallback to the shared checkout would be worse"
+        }
+      ]
+    }
+  ]
+}

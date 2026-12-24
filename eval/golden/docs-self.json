@@ -1,0 +1,193 @@
+{
+  "description": "この repo の文書に答えがある質問。evidence はいずれか 1 つが文脈に入れば正解。取り込みの実装より前に、文書を読んで作成。",
+  "cases": [
+    {
+      "id": "ds-001",
+      "question": "データの保存先に、専用のグラフデータベースやベクトルデータベースを使わなかったのはなぜ?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "docs/architecture.md",
+          "contains": "個人開発で3ミドルウェアの運用は開発速度を殺す"
+        }
+      ]
+    },
+    {
+      "id": "ds-002",
+      "question": "TypeScript の解析に、構文だけを見る汎用パーサを使わないのはなぜ?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "docs/architecture.md",
+          "contains": "tree-sitterは構文しか見えず"
+        }
+      ]
+    },
+    {
+      "id": "ds-003",
+      "question": "文脈集めを、最初から AI エージェントの自由な探索に任せないのはなぜ?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "docs/architecture.md",
+          "contains": "エージェントに毎回自由探索させる方式はコスト・レイテンシ・再現性のすべてで劣化し"
+        }
+      ]
+    },
+    {
+      "id": "ds-004",
+      "question": "プラグインを、PATH にある実行ファイル名から自動で見つける方式にしなかったのはなぜ?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "docs/plugin-protocol.md",
+          "contains": "PATH 汚染が即コード実行になる"
+        },
+        {
+          "file": "docs/architecture.md",
+          "contains": "暗黙の信頼と環境差の非決定性を排除"
+        }
+      ]
+    },
+    {
+      "id": "ds-005",
+      "question": "Gradle の公式ツールを使ってビルドを評価しないのはなぜ?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "docs/gradle-baseline.md",
+          "contains": "実行間・環境間で非決定的で"
+        }
+      ]
+    },
+    {
+      "id": "ds-006",
+      "question": "評価で precision を報告していないのはなぜ?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "docs/phase0-report.md",
+          "contains": "「取得したが期待外」は誤りと判定できない"
+        }
+      ]
+    },
+    {
+      "id": "ds-007",
+      "question": "SCIP だけでは表現できず、拡張データを別に持つ必要があるのはどんな情報?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "docs/scip-design.md",
+          "contains": "参照 occurrence が呼び出しか型参照かは原理的に区別できない"
+        },
+        {
+          "file": "docs/architecture.md",
+          "contains": "固有信号(エッジ種別・unresolved・testblock)は SCIP に表現が存在しない"
+        }
+      ]
+    },
+    {
+      "id": "ds-008",
+      "question": "外部の scip-python より自前の Python 抽出器のほうが成績が良かった理由は?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "docs/python-baseline.md",
+          "contains": "degrade 経路はエッジ種別を失い"
+        }
+      ]
+    },
+    {
+      "id": "ds-009",
+      "question": "多くの場所から使われる関数を変更したとき、必要な文脈が落ちてしまう原因は?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "docs/phase0-report.md",
+          "contains": "全員同スコア(calls×decay=0.65)で並び"
+        }
+      ]
+    },
+    {
+      "id": "ds-010",
+      "question": "正解データを作るときに守るべき決まりは?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "eval/README.md",
+          "contains": "現行実装に取れないエントリを削らない"
+        }
+      ]
+    },
+    {
+      "id": "ds-011",
+      "question": "src/app/link.ts の link は、ファイル内の import と呼び出しの名前を単純に突き合わせていない。なぜ?",
+      "namesCode": true,
+      "evidence": [
+        {
+          "file": "docs/cross-repo-baseline.md",
+          "contains": "**存在しない呼び出し**が"
+        }
+      ]
+    },
+    {
+      "id": "ds-012",
+      "question": "resolveDispatches が親コントローラから継承したアクションを繋がないのはなぜ?",
+      "namesCode": true,
+      "evidence": [
+        {
+          "file": "docs/dispatch-baseline.md",
+          "contains": "親コントローラや trait 由来のアクションはレシーバ型解決が要る"
+        }
+      ]
+    },
+    {
+      "id": "ds-013",
+      "question": "resolveProvider は、指定したプロバイダが失敗しても別のプロバイダに切り替えない。なぜそう決めた?",
+      "namesCode": true,
+      "evidence": [
+        {
+          "file": "docs/architecture.md",
+          "contains": "あるプロバイダの失敗が別プロバイダへ暗黙に切り替わることはない"
+        }
+      ]
+    },
+    {
+      "id": "ds-014",
+      "question": "embedIndex を indexRepo の処理に含めなかったのはなぜ?",
+      "namesCode": true,
+      "evidence": [
+        {
+          "file": "docs/architecture.md",
+          "contains": "`index` に含めると決定性とオフライン性が壊れる"
+        },
+        {
+          "file": "src/app/embed.ts",
+          "contains": "its result depends on something outside the tree"
+        }
+      ]
+    },
+    {
+      "id": "ds-015",
+      "question": "diffSignature はわざと粗い分類にしてある。なぜ?",
+      "namesCode": true,
+      "evidence": [
+        {
+          "file": "docs/phase4-report.md",
+          "contains": "粗くしてあるのはパターンを再出現させるため"
+        }
+      ]
+    },
+    {
+      "id": "ds-016",
+      "question": "K8sExtractor が扱う Kustomize の参照を、ファイルではなくドキュメントのシンボルに結ぶのはなぜ?",
+      "namesCode": true,
+      "evidence": [
+        {
+          "file": "docs/k8s-baseline.md",
+          "contains": "module 同士のエッジは展開に見えない"
+        }
+      ]
+    }
+  ]
+}
