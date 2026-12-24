@@ -56,6 +56,9 @@ MONIKER_SCHEME = "librarian-py"
 PROTOCOL_NAME = "librarian-scip-plus"
 PROTOCOL_VERSION = 1
 EXTENSIONS = [".py", ".pyi"]
+#: 3.8 folded Str/NameConstant/Ellipsis into ast.Constant and newer releases drop
+#: the old names, so merely mentioning ast.Str there raises — gate every use on this
+PRE_38 = sys.version_info < (3, 8)
 
 FUNC_NODES = (ast.FunctionDef, ast.AsyncFunctionDef)
 SIMPLE_IDENT = re.compile(r"^[A-Za-z0-9_+$-]+$")
@@ -165,7 +168,7 @@ def annotation_type(node):
             sl = sl.elts[0] if sl.elts else None
         name, _ = annotation_type(sl)
         return (name, wrapper in CONTAINERS)
-    if isinstance(node, ast.Str):  # forward reference, <3.8
+    if PRE_38 and isinstance(node, ast.Str):  # forward reference
         return (node.s.strip() or None, False)
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return (node.value.strip() or None, False)
@@ -200,12 +203,13 @@ def render_annotation(node):
         return "%s | %s" % (render_annotation(node.left), render_annotation(node.right))
     if isinstance(node, ast.Constant):  # 3.8+: None, True, "ForwardRef", ...
         return node.value if isinstance(node.value, str) else repr(node.value)
-    if isinstance(node, ast.Str):  # <3.8 forward reference
-        return node.s
-    if isinstance(node, ast.NameConstant):  # <3.8 None/True/False
-        return repr(node.value)
-    if isinstance(node, ast.Ellipsis):
-        return "..."
+    if PRE_38:
+        if isinstance(node, ast.Str):  # forward reference
+            return node.s
+        if isinstance(node, ast.NameConstant):  # None/True/False
+            return repr(node.value)
+        if isinstance(node, ast.Ellipsis):
+            return "..."
     return "..."  # anything else renders as a placeholder, never as nothing
 
 
