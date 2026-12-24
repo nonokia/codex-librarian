@@ -8,6 +8,7 @@ interface Cited {
   span: [number, number];
   /** passed to the model as a signature card, not full source (#41) */
   reduced?: boolean;
+  doc?: boolean;
 }
 
 export default function AskPanel() {
@@ -83,6 +84,11 @@ export default function AskPanel() {
                   <tr key={i}>
                     <td>
                       {c.name}
+                      {c.doc && (
+                        <span className="muted" style={{ fontSize: 11, marginLeft: 6 }}>
+                          (文書)
+                        </span>
+                      )}
                       {c.reduced && (
                         <span className="muted" style={{ fontSize: 11, marginLeft: 6 }}>
                           (シグネチャのみ)

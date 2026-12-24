@@ -249,13 +249,6 @@ CREATE TABLE IF NOT EXISTS doc_sections (
   span_end   INTEGER NOT NULL,
   text       TEXT NOT NULL
 ) WITHOUT ROWID;
-CREATE TABLE IF NOT EXISTS doc_links (
-  section_id TEXT NOT NULL REFERENCES doc_sections(id) ON DELETE CASCADE,
-  target     TEXT NOT NULL,              -- symbol:<id> | file:<path>
-  evidence   TEXT NOT NULL,              -- mention | cochange
-  PRIMARY KEY (target, section_id, evidence)
-) WITHOUT ROWID;
-CREATE INDEX IF NOT EXISTS idx_doc_links_section ON doc_links(section_id);
 `;
 
 export type DocKind = 'spec' | 'decision' | 'proposal' | 'doc';
@@ -274,12 +267,6 @@ export interface DocSection {
 
 export interface ScoredSection extends DocSection {
   similarity: number;
-}
-
-export interface DocLink {
-  sectionId: string;
-  target: string;
-  evidence: 'mention' | 'cochange';
 }
 
 export class Store {
@@ -388,17 +375,15 @@ export class Store {
 
   // ---- documents (ADR-12 proposal) ----
 
-  replaceDocs(repo: string, sections: DocSection[], links: DocLink[]): void {
+  replaceDocs(repo: string, sections: DocSection[]): void {
     this.db.exec(DOCS_SCHEMA);
     const section = this.db.prepare('INSERT INTO doc_sections VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)');
-    const link = this.db.prepare('INSERT OR IGNORE INTO doc_links VALUES(?, ?, ?)');
     this.db.exec('BEGIN');
     try {
       this.db.prepare('DELETE FROM doc_sections WHERE repo = ?').run(repo);
       for (const s of sections) {
         section.run(s.id, s.repo, s.file, s.heading, s.kind, s.retired ? 1 : 0, s.span[0], s.span[1], s.text);
       }
-      for (const l of links) link.run(l.sectionId, l.target, l.evidence);
       this.db.exec('COMMIT');
     } catch (err) {
       this.db.exec('ROLLBACK');
@@ -435,24 +420,6 @@ export class Store {
       )
       .all(vectorBlob(vector), repo ?? null) as ({ distance: number } & Record<string, unknown>)[];
     return rows.map((r) => ({ ...rowToSection(r), similarity: 1 - r.distance }));
-  }
-
-  /** Sections tied to any of these symbols, or to the files that declare them. */
-  sectionsLinkedTo(
-    symbols: { id: string; file: string; repo: string }[],
-    evidence: DocLink['evidence'][]
-  ): Set<string> {
-    const out = new Set<string>();
-    if (!this.hasTable('doc_links')) return out;
-    const stmt = this.db.prepare(
-      `SELECT l.section_id AS id FROM doc_links l JOIN doc_sections d ON d.id = l.section_id
-       WHERE d.repo = ?1 AND l.target IN (?2, ?3) AND l.evidence IN (SELECT value FROM json_each(?4))`
-    );
-    for (const s of symbols) {
-      const rows = stmt.all(s.repo, `symbol:${s.id}`, `file:${s.file}`, JSON.stringify(evidence)) as { id: string }[];
-      for (const r of rows) out.add(r.id);
-    }
-    return out;
   }
 
   nearestToVector(vector: Float32Array, opts: NearestOptions): ScoredSymbol[] {

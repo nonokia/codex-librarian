@@ -170,8 +170,8 @@ Usage:
                                               Convention-based, refuses ambiguity;
                                               --clear reverts to unresolved
   librarian docs [--repo <name>] [--include <prefix>]...
-                                              Take in Markdown documents and tie
-                                              them to code (experimental, ADR-12
+                                              Take in Markdown documents so \`ask\`
+                                              can cite them (experimental, ADR-12
                                               proposal). Run before \`embed\`
   librarian embed [--model M] [--repo <name>]
                                               Embed symbols for semantic search
@@ -187,7 +187,7 @@ Usage:
                                               embedded and EMBEDDING_* is set
   librarian eval-search <golden.json>         hit@k / MRR of \`search\`
   librarian eval-docs <golden.json>           Did the answering passage reach the
-                                              \`ask\` context, per docs mode
+                                              \`ask\` context, without/with docs
   librarian pack <diff-file|->                Sectioned Context Pack (markdown)
   librarian review <diff-file|-> [--model M] [--dry-run] [--markdown]
                                               LLM review grounded in the pack.

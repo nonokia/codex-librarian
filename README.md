@@ -471,7 +471,18 @@ export LLM_PROVIDER=openai-compatible LLM_OPENAI_COMPATIBLE_BASE_URL=… LLM_MOD
 librarian ask "再インデックスで消えた関数のベクトルはどうなる?" --markdown
 ```
 
-`embed` は**ソースコードを `EMBEDDING_BASE_URL` に送る**。計測値と限界は
+設計文書や仕様書も根拠にできる(試作)。リポジトリ内の Markdown を取り込むと、「なぜそうしたか」の
+質問に文書の該当箇所を添えて答える:
+
+```bash
+export EMBEDDING_DOCS_QUERY_PREFIX='task: question answering | query: '  # 任意。未設定なら上と同じ
+librarian docs                         # 取り込み(--include docs/ などで絞れる)
+librarian embed                        # 文書のベクトルも作る
+```
+
+数値と限界は [`docs/docs-search-baseline.md`](docs/docs-search-baseline.md)。
+
+`embed` は**ソースコードと取り込んだ文書を `EMBEDDING_BASE_URL` に送る**。計測値と限界は
 [`docs/semantic-baseline.md`](docs/semantic-baseline.md)。
 
 ## LLM プロバイダの選択(issue #42 / ADR-10)

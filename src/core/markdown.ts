@@ -69,6 +69,7 @@ export function docKind(path: string): DocKind {
 /** Archived by location, or declared so in a status line near the top. */
 export function isRetired(path: string, source: string): boolean {
   if (/(^|\/)(archived?|deprecated|superseded)\//i.test(path)) return true;
-  const status = /^\W*(?:status|ステータス|状態)\W+(.*)$/im.exec(source.slice(0, 1500))?.[1] ?? '';
-  return /^\W*(superseded|deprecated|rejected|withdrawn|廃止|却下|置き換え)/i.test(status);
+  // punctuation is spelled out because \W also matches Japanese letters
+  const status = /^[\s>*|-]*(?:status|ステータス|状態)[\s:\uFF1A*|]+(.*)$/im.exec(source.slice(0, 1500))?.[1] ?? '';
+  return /^(superseded|deprecated|rejected|withdrawn|廃止|却下|置き換え)/i.test(status);
 }

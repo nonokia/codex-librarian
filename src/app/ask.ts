@@ -12,7 +12,7 @@ import { isTest } from '../core/contextpack.js';
 import type { EmbeddingProvider } from '../llm/embedding.js';
 import type { LlmProvider, LlmRequest } from '../llm/provider.js';
 import type { Store, SymbolRow } from '../store/store.js';
-import { selectSections, type DocsMode } from './docs.js';
+import { selectSections } from './docs.js';
 import { semanticSearch } from './embed.js';
 
 const MAX_SEEDS = 5;
@@ -42,11 +42,8 @@ export interface AskOptions {
   budget?: number;
   /** a candidate above this share of the remaining budget becomes a card (#41) */
   oversizedFraction?: number;
-  /**
-   * How document sections join the context, in a budget of their own.
-   * Default: search. No effect without `embedding` or ingested docs.
-   */
-  docs?: DocsMode | 'off';
+  /** false leaves document sections out; they need `embedding` and `librarian docs` */
+  docs?: boolean;
 }
 
 const DOC_LABEL = { spec: '仕様', decision: '設計判断', proposal: '変更提案', doc: '文書' } as const;
@@ -128,11 +125,10 @@ export async function buildAskContext(
   }
 
   const docs: string[] = [];
-  const mode = opts.docs ?? 'search';
-  if (opts.embedding && mode !== 'off' && store.hasDocs(opts.repo)) {
+  if (opts.embedding && opts.docs !== false && store.hasDocs(opts.repo)) {
     const { docsQueryPrefix, queryPrefix } = opts.embedding;
     const [vector] = await opts.embedding.embed([(docsQueryPrefix ?? queryPrefix) + question]);
-    for (const d of selectSections(store, vector, symbols, mode, { repo: opts.repo })) {
+    for (const d of selectSections(store, vector, opts.repo)) {
       const title = d.heading || d.file;
       cited.push({ name: title, file: d.file, span: d.span, doc: true });
       docs.push(
@@ -178,7 +174,7 @@ export async function answer(context: AskContext, provider: LlmProvider): Promis
 export interface DocsCase {
   id: string;
   question: string;
-  /** the question names a symbol or file — where links should help most */
+  /** the question names a symbol or file */
   namesCode?: boolean;
   /** passages that answer it; any one of them is enough */
   evidence: { file: string; contains: string }[];
@@ -193,19 +189,23 @@ export async function evalDocs(
   opts: { repo?: string } = {}
 ) {
   const squash = (t: string) => t.replace(/\s+/g, '');
-  const modes = ['off', 'search', 'mention', 'links'] as const;
+  const modes = ['code', 'code+docs'] as const;
   const results: { id: string; namesCode: boolean; found: Record<string, boolean>; chars: Record<string, number> }[] = [];
   for (const c of cases) {
     if (!c.question || !c.evidence?.length) throw new Error(`docs case ${c.id}: need question and evidence[]`);
     const found: Record<string, boolean> = {};
     const chars: Record<string, number> = {};
-    for (const docs of modes) {
-      const ctx = await buildAskContext(store, roots, c.question, { embedding, repo: opts.repo, docs });
+    for (const mode of modes) {
+      const ctx = await buildAskContext(store, roots, c.question, {
+        embedding,
+        repo: opts.repo,
+        docs: mode === 'code+docs',
+      });
       const content = ctx?.request.messages[0].content ?? '';
       // the question itself must not count as evidence
       const text = squash(content.slice(content.indexOf('\n\n')));
-      found[docs] = c.evidence.some((e) => text.includes(squash(e.contains)));
-      chars[docs] = content.length;
+      found[mode] = c.evidence.some((e) => text.includes(squash(e.contains)));
+      chars[mode] = content.length;
     }
     results.push({ id: c.id, namesCode: c.namesCode ?? false, found, chars });
   }
