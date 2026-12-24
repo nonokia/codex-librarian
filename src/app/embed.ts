@@ -50,6 +50,12 @@ export async function embedIndex(
   };
   const known = store.embeddingHashes();
   const pending: { id: string; hash: string; text: string }[] = [];
+  const queue = (id: string, body: string) => {
+    const text = provider.docPrefix + body;
+    const hash = createHash('sha256').update(text).digest('hex');
+    if (known.get(id) === hash) report.unchanged++;
+    else pending.push({ id, hash, text });
+  };
 
   for (const f of store.listFiles(opts.repo)) {
     const all = store.symbolsInFile(f.path, f.repo);
@@ -66,12 +72,10 @@ export async function embedIndex(
       report.unreadable += symbols.length;
       continue;
     }
-    for (const s of symbols) {
-      const text = provider.docPrefix + documentText(s, lines);
-      const hash = createHash('sha256').update(text).digest('hex');
-      if (known.get(s.id) === hash) report.unchanged++;
-      else pending.push({ id: s.id, hash, text });
-    }
+    for (const s of symbols) queue(s.id, documentText(s, lines));
+  }
+  for (const d of store.listSections(opts.repo)) {
+    queue(d.id, `${d.file}\n${d.heading}\n${d.text}`.slice(0, MAX_CHARS));
   }
 
   // each batch commits on its own, so an interrupted run resumes where it stopped

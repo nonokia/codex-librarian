@@ -236,6 +236,52 @@ CREATE TABLE IF NOT EXISTS embeddings (
 ) WITHOUT ROWID;
 `;
 
+/** Documents (ADR-12 proposal), kept apart from symbols/edges so code retrieval never sees them. */
+const DOCS_SCHEMA = `
+CREATE TABLE IF NOT EXISTS doc_sections (
+  id         TEXT PRIMARY KEY,
+  repo       TEXT NOT NULL REFERENCES repos(name) ON DELETE CASCADE,
+  file       TEXT NOT NULL,
+  heading    TEXT NOT NULL,
+  kind       TEXT NOT NULL,
+  retired    INTEGER NOT NULL,
+  span_start INTEGER NOT NULL,
+  span_end   INTEGER NOT NULL,
+  text       TEXT NOT NULL
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS doc_links (
+  section_id TEXT NOT NULL REFERENCES doc_sections(id) ON DELETE CASCADE,
+  target     TEXT NOT NULL,              -- symbol:<id> | file:<path>
+  evidence   TEXT NOT NULL,              -- mention | cochange
+  PRIMARY KEY (target, section_id, evidence)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS idx_doc_links_section ON doc_links(section_id);
+`;
+
+export type DocKind = 'spec' | 'decision' | 'proposal' | 'doc';
+
+export interface DocSection {
+  id: string;
+  repo: string;
+  file: string;
+  /** heading path, outermost first, joined with " > " */
+  heading: string;
+  kind: DocKind;
+  retired: boolean;
+  span: [number, number];
+  text: string;
+}
+
+export interface ScoredSection extends DocSection {
+  similarity: number;
+}
+
+export interface DocLink {
+  sectionId: string;
+  target: string;
+  evidence: 'mention' | 'cochange';
+}
+
 export class Store {
   private db: DatabaseSync;
   private vecLoaded = false;
@@ -283,11 +329,12 @@ export class Store {
     this.vecLoaded = true;
   }
 
+  private hasTable(name: string): boolean {
+    return this.db.prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?`).get(name) !== undefined;
+  }
+
   hasEmbeddings(): boolean {
-    const table = this.db
-      .prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'embeddings'`)
-      .get();
-    return table !== undefined && this.db.prepare('SELECT 1 FROM embeddings LIMIT 1').get() !== undefined;
+    return this.hasTable('embeddings') && this.db.prepare('SELECT 1 FROM embeddings LIMIT 1').get() !== undefined;
   }
 
   /**
@@ -333,11 +380,79 @@ export class Store {
     }
   }
 
-  /** Drop vectors whose symbol no longer exists; returns how many. */
+  /** Drop vectors whose symbol or document section no longer exists; returns how many. */
   pruneEmbeddings(): number {
-    return Number(
-      this.db.prepare('DELETE FROM embeddings WHERE symbol_id NOT IN (SELECT id FROM symbols)').run().changes
+    const live = `SELECT id FROM symbols${this.hasTable('doc_sections') ? ' UNION ALL SELECT id FROM doc_sections' : ''}`;
+    return Number(this.db.prepare(`DELETE FROM embeddings WHERE symbol_id NOT IN (${live})`).run().changes);
+  }
+
+  // ---- documents (ADR-12 proposal) ----
+
+  replaceDocs(repo: string, sections: DocSection[], links: DocLink[]): void {
+    this.db.exec(DOCS_SCHEMA);
+    const section = this.db.prepare('INSERT INTO doc_sections VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    const link = this.db.prepare('INSERT OR IGNORE INTO doc_links VALUES(?, ?, ?)');
+    this.db.exec('BEGIN');
+    try {
+      this.db.prepare('DELETE FROM doc_sections WHERE repo = ?').run(repo);
+      for (const s of sections) {
+        section.run(s.id, s.repo, s.file, s.heading, s.kind, s.retired ? 1 : 0, s.span[0], s.span[1], s.text);
+      }
+      for (const l of links) link.run(l.sectionId, l.target, l.evidence);
+      this.db.exec('COMMIT');
+    } catch (err) {
+      this.db.exec('ROLLBACK');
+      throw err;
+    }
+  }
+
+  hasDocs(repo?: string): boolean {
+    return (
+      this.hasTable('doc_sections') &&
+      this.db.prepare('SELECT 1 FROM doc_sections WHERE (?1 IS NULL OR repo = ?1) LIMIT 1').get(repo ?? null) !==
+        undefined
     );
+  }
+
+  listSections(repo?: string): DocSection[] {
+    if (!this.hasTable('doc_sections')) return [];
+    const rows = this.db
+      .prepare('SELECT * FROM doc_sections WHERE (?1 IS NULL OR repo = ?1) ORDER BY repo, file, span_start')
+      .all(repo ?? null) as Record<string, unknown>[];
+    return rows.map(rowToSection);
+  }
+
+  /** Every embedded section, closest first. */
+  nearestSections(vector: Float32Array, repo?: string): ScoredSection[] {
+    if (!this.hasTable('doc_sections') || !this.hasEmbeddings()) return [];
+    this.loadVec();
+    const rows = this.db
+      .prepare(
+        `SELECT d.*, vec_distance_cosine(e.vector, ?1) AS distance
+         FROM doc_sections d JOIN embeddings e ON e.symbol_id = d.id
+         WHERE (?2 IS NULL OR d.repo = ?2)
+         ORDER BY distance, d.id`
+      )
+      .all(vectorBlob(vector), repo ?? null) as ({ distance: number } & Record<string, unknown>)[];
+    return rows.map((r) => ({ ...rowToSection(r), similarity: 1 - r.distance }));
+  }
+
+  /** Sections tied to any of these symbols, or to the files that declare them. */
+  sectionsLinkedTo(
+    symbols: { id: string; file: string; repo: string }[],
+    evidence: DocLink['evidence'][]
+  ): Set<string> {
+    const out = new Set<string>();
+    if (!this.hasTable('doc_links')) return out;
+    const stmt = this.db.prepare(
+      `SELECT l.section_id AS id FROM doc_links l JOIN doc_sections d ON d.id = l.section_id
+       WHERE d.repo = ?1 AND l.target IN (?2, ?3) AND l.evidence IN (SELECT value FROM json_each(?4))`
+    );
+    for (const s of symbols) {
+      const rows = stmt.all(s.repo, `symbol:${s.id}`, `file:${s.file}`, JSON.stringify(evidence)) as { id: string }[];
+      for (const r of rows) out.add(r.id);
+    }
+    return out;
   }
 
   nearestToVector(vector: Float32Array, opts: NearestOptions): ScoredSymbol[] {
@@ -1073,6 +1188,19 @@ export class Store {
     }
     return rows.length;
   }
+}
+
+function rowToSection(r: Record<string, unknown>): DocSection {
+  return {
+    id: r.id as string,
+    repo: r.repo as string,
+    file: r.file as string,
+    heading: r.heading as string,
+    kind: r.kind as DocKind,
+    retired: r.retired === 1,
+    span: [r.span_start as number, r.span_end as number],
+    text: r.text as string,
+  };
 }
 
 function rowToSymbol(r: unknown): SymbolRow {

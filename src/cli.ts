@@ -11,8 +11,9 @@ import { encodeScip } from './protocol/scip.js';
 import { parseUnifiedDiff } from './core/diff.js';
 import { retrieveForDiff, DEFAULT_BUDGET } from './core/retrieval.js';
 import { loadGoldenFile, runEval } from './app/eval.js';
+import { ingestDocs } from './app/docs.js';
 import { configuredEmbedding, embedIndex, evalSearch, semanticSearch, type SearchCase } from './app/embed.js';
-import { answer, buildAskContext } from './app/ask.js';
+import { answer, buildAskContext, evalDocs, type DocsCase } from './app/ask.js';
 import { resolveEmbeddingProvider } from './llm/embedding.js';
 import { assembleReviewPack, renderReviewPack } from './core/contextpack.js';
 import { generateReview, buildReviewRequest, renderReviewMarkdown } from './app/review.js';
@@ -168,6 +169,10 @@ Usage:
                                               setAction → <Foo>Controller::<action>.
                                               Convention-based, refuses ambiguity;
                                               --clear reverts to unresolved
+  librarian docs [--repo <name>] [--include <prefix>]...
+                                              Take in Markdown documents and tie
+                                              them to code (experimental, ADR-12
+                                              proposal). Run before \`embed\`
   librarian embed [--model M] [--repo <name>]
                                               Embed symbols for semantic search
                                               (ADR-11; incremental). Sends source
@@ -181,6 +186,8 @@ Usage:
                                               code by meaning too when the index is
                                               embedded and EMBEDDING_* is set
   librarian eval-search <golden.json>         hit@k / MRR of \`search\`
+  librarian eval-docs <golden.json>           Did the answering passage reach the
+                                              \`ask\` context, per docs mode
   librarian pack <diff-file|->                Sectioned Context Pack (markdown)
   librarian review <diff-file|-> [--model M] [--dry-run] [--markdown]
                                               LLM review grounded in the pack.
@@ -386,17 +393,33 @@ function main(): void {
         });
       break;
     }
+    case 'docs': {
+      const store = openStore(flags);
+      const roots = rootResolver(store, flags);
+      const reports = store
+        .listRepos()
+        .filter((r) => !flags.repo || r.name === flags.repo)
+        .map((r) => ingestDocs(store, r.name, roots(r.name) ?? r.root, { include: flags.include }));
+      store.close();
+      emit(reports, flags.pretty);
+      break;
+    }
     case 'embed':
     case 'search':
+    case 'eval-docs':
     case 'eval-search': {
       const arg = positional[0];
       if (command === 'search' && !arg) fail('usage: librarian search "<question>" [--limit N] [--tests]');
-      if (command === 'eval-search' && !arg) fail('usage: librarian eval-search <golden.json>');
+      if (command.startsWith('eval-') && !arg) fail(`usage: librarian ${command} <golden.json>`);
       const store = openStore(flags);
       const run = async (): Promise<unknown> => {
         const provider = resolveEmbeddingProvider({ model: flags.model });
         if (command === 'embed') {
           return embedIndex(store, rootResolver(store, flags), provider, { repo: flags.repo });
+        }
+        if (command === 'eval-docs') {
+          const { cases } = JSON.parse(readFileSync(arg, 'utf8')) as { cases: DocsCase[] };
+          return evalDocs(store, rootResolver(store, flags), provider, cases, { repo: flags.repo });
         }
         if (command === 'eval-search') {
           const { cases } = JSON.parse(readFileSync(arg, 'utf8')) as { cases: SearchCase[] };

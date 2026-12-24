@@ -16,6 +16,8 @@ export interface EmbeddingProvider {
   readonly docPrefix: string;
   /** prepended to questions (asymmetric models want a different instruction) */
   readonly queryPrefix: string;
+  /** the same, for questions matched against documents instead of code */
+  readonly docsQueryPrefix?: string;
   /** one vector per input, in input order; prefixes are the caller's job */
   embed(texts: string[]): Promise<Float32Array[]>;
 }
@@ -45,6 +47,7 @@ export function resolveEmbeddingProvider(opts: ResolveEmbeddingOptions = {}): Em
     model,
     docPrefix: env.EMBEDDING_DOC_PREFIX ?? '',
     queryPrefix: env.EMBEDDING_QUERY_PREFIX ?? '',
+    docsQueryPrefix: env.EMBEDDING_DOCS_QUERY_PREFIX,
     async embed(texts) {
       if (texts.length === 0) return [];
       const res = await doFetch(`${baseUrl}/embeddings`, {
