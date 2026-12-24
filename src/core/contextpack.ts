@@ -3,10 +3,11 @@
  *
  * Takes the flat, ranked retrieval result and shapes it into the sectioned
  * pack the architecture specifies: 変更コード / 呼び出し元 / 呼び出し先 /
- * 関連テスト / 関連コード. The 類似実装 (semantic) section is intentionally
- * absent until the embedding stage exists — the renderer says so explicitly
- * rather than silently omitting it, so the LLM knows what it wasn't given.
+ * 関連テスト / 関連コード, plus 類似実装 when the semantic stage ran (ADR-11).
+ * When it did not, the renderer says so explicitly rather than silently
+ * omitting the section, so the LLM knows what it wasn't given.
  */
+import { SEMANTIC_VIA } from './retrieval.js';
 import type { ContextItem, ContextPack } from './retrieval.js';
 
 export interface ReviewPack {
@@ -16,6 +17,8 @@ export interface ReviewPack {
   callees: ContextItem[];
   tests: ContextItem[];
   related: ContextItem[];
+  /** undefined = the semantic stage did not run (≠ ran and found nothing) */
+  similar?: ContextItem[];
   unknownFiles: string[];
   elidedCount: number;
   usedChars: number;
@@ -33,7 +36,9 @@ function isTest(item: ContextItem): boolean {
  * as callers/callees (a 2-hop "←calls·→calls" is a sibling through a shared
  * caller, not a dependency of the change — it goes to related).
  */
-function section(item: ContextItem): 'callers' | 'callees' | 'tests' | 'related' {
+function section(item: ContextItem): 'callers' | 'callees' | 'tests' | 'related' | 'similar' {
+  // before tests: similarity is not evidence that a test covers the change
+  if (item.via === SEMANTIC_VIA) return 'similar';
   if (isTest(item)) return 'tests';
   if (item.via === '←calls') return 'callers';
   if (item.via === '→calls') return 'callees';
@@ -48,12 +53,13 @@ export function assembleReviewPack(diff: string, pack: ContextPack): ReviewPack 
     callees: [],
     tests: [],
     related: [],
+    ...(pack.semantic ? { similar: [] } : {}),
     unknownFiles: pack.unknownFiles,
     elidedCount: pack.elided.length,
     usedChars: pack.usedChars,
     budget: pack.budget,
   };
-  for (const item of pack.items) out[section(item)].push(item);
+  for (const item of pack.items) out[section(item)]!.push(item);
   return out;
 }
 
@@ -77,6 +83,9 @@ export function renderReviewPack(p: ReviewPack): string {
     '## 関連テスト\n' + (renderItems(p.tests) || '(none)'),
     '## 関連コード\n' + (renderItems(p.related) || '(none)')
   );
+  if (p.similar) {
+    parts.push('## 類似実装(意味的に近いコード。変更との依存関係は無い)\n' + (renderItems(p.similar) || '(none)'));
+  }
   const notes: string[] = [];
   if (p.unknownFiles.length > 0) {
     notes.push(`インデックス外のファイル(文脈なし): ${p.unknownFiles.join(', ')}`);
@@ -84,7 +93,7 @@ export function renderReviewPack(p: ReviewPack): string {
   if (p.elidedCount > 0) {
     notes.push(`予算 (${p.budget} chars) により ${p.elidedCount} 件の候補を省略。`);
   }
-  notes.push('類似実装セクションは未実装(意味検索は Phase 4)。構造グラフ由来の文脈のみ。');
+  if (!p.similar) notes.push('類似実装セクションなし(意味検索は未使用)。構造グラフ由来の文脈のみ。');
   parts.push('## Notes\n' + notes.map((n) => `- ${n}`).join('\n'));
   return parts.join('\n\n');
 }

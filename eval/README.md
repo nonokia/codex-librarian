@@ -39,3 +39,4 @@
 | `weather-you-travel.json` | 外部 TS/JSX リポジトリ(Phase-0) | `index` のみ |
 | `<lang>-taskflow.json` | `eval/fixtures/<lang>-taskflow` | `index` のみ |
 | `cross-repo.json` | `eval/fixtures/cross-repo`(2 repos) | 両 repo を `index` した後に **`librarian link`**。link 前は 6/14(repo 内近傍のみ)、link 後は 14/14 — その差が #27 の測定対象そのもの(`docs/cross-repo-baseline.md`) |
+| `search-self.json` | この repo の `src/` + `web/` | `index` + **`librarian embed`**。形式が異なり(`query` と、いずれか 1 つ当たれば正解の `expected`)、`librarian eval-search` で採点する(`docs/semantic-baseline.md`) |

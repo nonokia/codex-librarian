@@ -1,0 +1,293 @@
+{
+  "description": "自然文の質問(日本語・識別子を含めない)→ この repo の src/ + web/ の答えになるシンボル。expected はいずれか 1 つに当たれば正解。検索実装を動かす前にシンボル一覧とコードリーディングから作成。",
+  "cases": [
+    {
+      "id": "ss-001",
+      "query": "差分のパッチ文字列を読んで、変更された行範囲を取り出す処理",
+      "expected": [
+        {
+          "file": "src/core/diff.ts",
+          "symbol": "parseUnifiedDiff"
+        }
+      ]
+    },
+    {
+      "id": "ss-002",
+      "query": "変更された行から、起点になる関数やクラスを特定する",
+      "expected": [
+        {
+          "file": "src/core/retrieval.ts",
+          "symbol": "seedsFromDiff"
+        }
+      ]
+    },
+    {
+      "id": "ss-003",
+      "query": "文字数の上限に収まるように、関連コードを点数順に詰め込む",
+      "expected": [
+        {
+          "file": "src/core/retrieval.ts",
+          "symbol": "expandContext"
+        }
+      ]
+    },
+    {
+      "id": "ss-004",
+      "query": "変更の形を粗く分類して、同じ種類の変更だと判定するためのキーを作る",
+      "expected": [
+        {
+          "file": "src/core/retrieval.ts",
+          "symbol": "diffSignature"
+        }
+      ]
+    },
+    {
+      "id": "ss-005",
+      "query": "指定した関数から何段階か先までつながりをたどる再帰クエリ",
+      "expected": [
+        {
+          "file": "src/store/store.ts",
+          "symbol": "neighborhood"
+        }
+      ]
+    },
+    {
+      "id": "ss-006",
+      "query": "ファイルを読み直したとき、古い行を消してまとめて入れ替える",
+      "expected": [
+        {
+          "file": "src/store/store.ts",
+          "symbol": "replaceFile"
+        }
+      ]
+    },
+    {
+      "id": "ss-007",
+      "query": "リポジトリをまたいだ参照を、宣言ファイルに基づいて解決する",
+      "expected": [
+        {
+          "file": "src/app/link.ts",
+          "symbol": "link"
+        },
+        {
+          "file": "src/store/store.ts",
+          "symbol": "linkEdges"
+        }
+      ]
+    },
+    {
+      "id": "ss-008",
+      "query": "リポジトリ間のつながりを取り消して元に戻す",
+      "expected": [
+        {
+          "file": "src/app/link.ts",
+          "symbol": "unlink"
+        },
+        {
+          "file": "src/store/store.ts",
+          "symbol": "unlinkCrossRepo"
+        }
+      ]
+    },
+    {
+      "id": "ss-009",
+      "query": "外部プログラムを子プロセスとして起動し、標準出力の結果を取り込む",
+      "expected": [
+        {
+          "file": "src/extractors/subprocess.ts",
+          "symbol": "extract"
+        },
+        {
+          "file": "src/extractors/subprocess.ts",
+          "symbol": "SubprocessExtractor"
+        }
+      ]
+    },
+    {
+      "id": "ss-010",
+      "query": "プラグインとプロトコルのバージョンが合うか事前に確認する",
+      "expected": [
+        {
+          "file": "src/extractors/subprocess.ts",
+          "symbol": "negotiate"
+        },
+        {
+          "file": "src/protocol/scip.ts",
+          "symbol": "parseCapabilities"
+        }
+      ]
+    },
+    {
+      "id": "ss-011",
+      "query": "どの言語解析器がこのファイルを担当するかを決める",
+      "expected": [
+        {
+          "file": "src/app/index.ts",
+          "symbol": "extractorFor"
+        }
+      ]
+    },
+    {
+      "id": "ss-012",
+      "query": "インデックス対象のソースファイルを一覧にする",
+      "expected": [
+        {
+          "file": "src/app/index.ts",
+          "symbol": "discoverSourceFiles"
+        }
+      ]
+    },
+    {
+      "id": "ss-013",
+      "query": "利用者が設定ファイルで追加した解析プラグインを読み込む",
+      "expected": [
+        {
+          "file": "src/app/registry.ts",
+          "symbol": "loadRegistry"
+        },
+        {
+          "file": "src/app/registry.ts",
+          "symbol": "parseRegistry"
+        },
+        {
+          "file": "src/app/registry.ts",
+          "symbol": "resolveExtractors"
+        }
+      ]
+    },
+    {
+      "id": "ss-014",
+      "query": "モデルの返答から余分な前置きやコードフェンスを取り除いて JSON にする",
+      "expected": [
+        {
+          "file": "src/llm/providers/openai-compatible.ts",
+          "symbol": "parseStructuredReply"
+        }
+      ]
+    },
+    {
+      "id": "ss-015",
+      "query": "環境変数を見て、どの LLM サービスを使うか選ぶ",
+      "expected": [
+        {
+          "file": "src/llm/registry.ts",
+          "symbol": "resolveProvider"
+        }
+      ]
+    },
+    {
+      "id": "ss-016",
+      "query": "レビュー結果を GitHub のコメント用に整形する",
+      "expected": [
+        {
+          "file": "src/app/review.ts",
+          "symbol": "renderReviewMarkdown"
+        }
+      ]
+    },
+    {
+      "id": "ss-017",
+      "query": "正解データと比べて、必要な文脈をどれだけ拾えたか採点する",
+      "expected": [
+        {
+          "file": "src/app/eval.ts",
+          "symbol": "runEval"
+        },
+        {
+          "file": "src/app/eval.ts",
+          "symbol": "matches"
+        }
+      ]
+    },
+    {
+      "id": "ss-018",
+      "query": "複数の探索設定を試して、一番良かったものを記憶する",
+      "expected": [
+        {
+          "file": "src/app/loop.ts",
+          "symbol": "learn"
+        }
+      ]
+    },
+    {
+      "id": "ss-019",
+      "query": "レビューの指摘がどの文脈を根拠にしたかを記録に書き戻す",
+      "expected": [
+        {
+          "file": "src/app/loop.ts",
+          "symbol": "recordReviewOutcome"
+        },
+        {
+          "file": "src/store/store.ts",
+          "symbol": "updateRetrievalOutcome"
+        }
+      ]
+    },
+    {
+      "id": "ss-020",
+      "query": "画面遷移の規約から、呼び出し先のコントローラーのメソッドを割り出す",
+      "expected": [
+        {
+          "file": "src/app/resolve-dispatches.ts",
+          "symbol": "resolveDispatches"
+        },
+        {
+          "file": "src/store/store.ts",
+          "symbol": "dispatchTargets"
+        },
+        {
+          "file": "src/app/resolve-dispatches.ts",
+          "symbol": "controllerClass"
+        }
+      ]
+    },
+    {
+      "id": "ss-021",
+      "query": "コードベース全体の目次を markdown で出力する",
+      "expected": [
+        {
+          "file": "src/core/map.ts",
+          "symbol": "renderMapMarkdown"
+        },
+        {
+          "file": "src/core/map.ts",
+          "symbol": "buildMap"
+        }
+      ]
+    },
+    {
+      "id": "ss-022",
+      "query": "describe や it のようなテストの塊を見分ける",
+      "expected": [
+        {
+          "file": "src/extractors/ts.ts",
+          "symbol": "testBlockCall"
+        }
+      ]
+    },
+    {
+      "id": "ss-023",
+      "query": "グラフの点を重ならないように画面上へ配置する計算",
+      "expected": [
+        {
+          "file": "web/lib/graph.ts",
+          "symbol": "forceLayout"
+        }
+      ]
+    },
+    {
+      "id": "ss-024",
+      "query": "グラフが大きすぎるとき、フォルダ単位にまとめて表示する",
+      "expected": [
+        {
+          "file": "web/lib/graph.ts",
+          "symbol": "aggregate"
+        },
+        {
+          "file": "web/lib/graph.ts",
+          "symbol": "autoLevel"
+        }
+      ]
+    }
+  ]
+}

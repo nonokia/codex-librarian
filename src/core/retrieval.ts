@@ -3,8 +3,9 @@
  *
  * No LLM here by design: seeds come from diff geometry, expansion is a
  * weighted BFS over resolved graph edges, and packing is greedy under a
- * character budget. Reproducible and cheap; the semantic stage (embeddings)
- * is added later and only ever *supplements* this.
+ * character budget. Reproducible and cheap. The semantic stage (stage 2,
+ * ADR-11) is opt-in and only ever *supplements* this: it spends the budget the
+ * graph left over, on vectors already in the store — still no model call.
  *
  * The edge weights / decay / budget below are an unvalidated baseline: they
  * exist to be measured by the Phase-0 harness (eval.ts), not because they are
@@ -13,7 +14,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { FileRanges } from './diff.js';
-import type { EdgeKind, Store, SymbolRow } from '../store/store.js';
+import type { EdgeKind, ScoredSymbol, Store, SymbolRow } from '../store/store.js';
 
 /**
  * A retrieval strategy: everything the deterministic expansion can vary.
@@ -44,6 +45,17 @@ export type RootResolver = string | ((repo: string) => string | null);
 
 function rootOf(roots: RootResolver, repo: string): string | null {
   return typeof roots === 'function' ? roots(repo) : roots;
+}
+
+function readSource(roots: RootResolver, s: SymbolRow): string {
+  const root = rootOf(roots, s.repo);
+  if (root === null) return '';
+  try {
+    const lines = readFileSync(join(root, s.file), 'utf8').split('\n');
+    return lines.slice(s.spanStart - 1, s.spanEnd).join('\n');
+  } catch {
+    return '';
+  }
 }
 
 export interface Seed {
@@ -93,7 +105,13 @@ export interface ContextPack {
   signature: string;
   strategy: Strategy;
   strategyFromCache: boolean;
+  /** the semantic stage ran (its items carry via = SEMANTIC_VIA) */
+  semantic?: boolean;
 }
+
+export const SEMANTIC_VIA = '≈similar';
+/** Few on purpose: similarity always returns *something*, relevant or not. */
+export const SEMANTIC_LIMIT = 5;
 
 /**
  * Deterministic "shape of the diff" (§4-⑤: diffシグネチャ → 探索戦略).
@@ -199,16 +217,7 @@ export function expandContext(
     frontier = next;
   }
 
-  const sourceOf = (s: SymbolRow): string => {
-    const root = rootOf(roots, s.repo);
-    if (root === null) return '';
-    try {
-      const lines = readFileSync(join(root, s.file), 'utf8').split('\n');
-      return lines.slice(s.spanStart - 1, s.spanEnd).join('\n');
-    } catch {
-      return '';
-    }
-  };
+  const sourceOf = (s: SymbolRow): string => readSource(roots, s);
 
   const toItem = (c: Candidate, withSource: boolean): ContextItem => {
     const text = sourceOf(c.symbol);
@@ -321,7 +330,7 @@ export function retrieveForDiff(
   store: Store,
   roots: RootResolver,
   hunks: FileRanges[],
-  opts: { strategy?: Strategy; useCache?: boolean; hops?: number; budget?: number; withSource?: boolean; repo?: string } = {}
+  opts: { strategy?: Strategy; useCache?: boolean; hops?: number; budget?: number; withSource?: boolean; repo?: string; semantic?: boolean } = {}
 ): ContextPack {
   const { seeds, unknownFiles } = seedsFromDiff(store, hunks, opts.repo);
   const signature = diffSignature(seeds, unknownFiles);
@@ -340,5 +349,50 @@ export function retrieveForDiff(
   pack.unknownFiles = unknownFiles;
   pack.signature = signature;
   pack.strategyFromCache = fromCache;
+  if (opts.semantic) addSimilar(store, roots, pack, opts.withSource ?? false);
   return pack;
+}
+
+/**
+ * Stage 2 (§4-③): fill leftover budget with symbols that read like the changed
+ * ones but have no structural path to them. A candidate's score is its best
+ * similarity to any seed; nothing the graph stage packed is displaced.
+ */
+function addSimilar(store: Store, roots: RootResolver, pack: ContextPack, withSource: boolean): void {
+  if (!store.hasEmbeddings()) {
+    throw new Error('--semantic needs embeddings — run `librarian embed` first');
+  }
+  pack.semantic = true;
+  const have = new Set([...pack.seeds, ...pack.items].map((i) => i.id));
+  const best = new Map<string, ScoredSymbol>();
+  for (const seed of pack.seeds) {
+    const near = store.nearestToSymbol(seed.id, { limit: have.size + SEMANTIC_LIMIT, excludeKinds: ['module'] });
+    for (const s of near) {
+      if (!have.has(s.id) && s.similarity > (best.get(s.id)?.similarity ?? -1)) best.set(s.id, s);
+    }
+  }
+  const ranked = [...best.values()].sort((a, b) => b.similarity - a.similarity || (a.id < b.id ? -1 : 1));
+  let added = 0;
+  for (const s of ranked) {
+    if (added >= SEMANTIC_LIMIT) break;
+    const text = readSource(roots, s);
+    if (text.length === 0 || text.length > pack.budget - pack.usedChars) continue;
+    pack.items.push({
+      id: s.id,
+      repo: s.repo,
+      name: s.container ? `${s.container}.${s.name}` : s.name,
+      kind: s.kind,
+      file: s.file,
+      span: [s.spanStart, s.spanEnd],
+      score: Math.round(s.similarity * 1000) / 1000,
+      via: SEMANTIC_VIA,
+      chars: text.length,
+      ...(withSource ? { text } : {}),
+    });
+    pack.usedChars += text.length;
+    added++;
+  }
+  // an elided graph candidate may have come back in as a similar one
+  const packed = new Set(pack.items.map((i) => i.id));
+  pack.elided = pack.elided.filter((e) => !packed.has(e.id));
 }

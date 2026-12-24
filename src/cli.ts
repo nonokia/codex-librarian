@@ -11,6 +11,8 @@ import { encodeScip } from './protocol/scip.js';
 import { parseUnifiedDiff } from './core/diff.js';
 import { retrieveForDiff, DEFAULT_BUDGET } from './core/retrieval.js';
 import { loadGoldenFile, runEval } from './app/eval.js';
+import { embedIndex, evalSearch, semanticSearch, type SearchCase } from './app/embed.js';
+import { resolveEmbeddingProvider } from './llm/embedding.js';
 import { assembleReviewPack, renderReviewPack } from './core/contextpack.js';
 import { generateReview, buildReviewRequest, renderReviewMarkdown } from './app/review.js';
 import { resolveProvider } from './llm/registry.js';
@@ -51,6 +53,10 @@ interface Flags {
   map?: string;
   /** `librarian link --clear`: revert every cross-repo edge to unresolved */
   clear: boolean;
+  /** pack/review/retrieve/eval: add the semantic stage (ADR-11, needs `embed`) */
+  semantic: boolean;
+  /** `librarian search --tests`: include test blocks */
+  tests: boolean;
 }
 
 function parseArgs(argv: string[]): { command: string; positional: string[]; flags: Flags } {
@@ -69,6 +75,8 @@ function parseArgs(argv: string[]): { command: string; positional: string[]; fla
     scip: false,
     preferScip: false,
     clear: false,
+    semantic: false,
+    tests: false,
   };
   const positional: string[] = [];
   let command = '';
@@ -86,6 +94,8 @@ function parseArgs(argv: string[]): { command: string; positional: string[]; fla
     else if (a === '--map') flags.map = argv[++i];
     else if (a === '--clear') flags.clear = true;
     else if (a === '--scip') flags.scip = true;
+    else if (a === '--semantic') flags.semantic = true;
+    else if (a === '--tests') flags.tests = true;
     else if (a === '--prefer-scip') flags.preferScip = true;
     else if (a === '--source') flags.source = true;
     else if (a === '--model') flags.model = argv[++i];
@@ -157,6 +167,15 @@ Usage:
                                               setAction → <Foo>Controller::<action>.
                                               Convention-based, refuses ambiguity;
                                               --clear reverts to unresolved
+  librarian embed [--model M] [--repo <name>]
+                                              Embed symbols for semantic search
+                                              (ADR-11; incremental). Sends source
+                                              text to EMBEDDING_BASE_URL, model:
+                                              --model / EMBEDDING_MODEL
+  librarian search "<question>" [--limit N] [--tests]
+                                              Symbols closest to a natural-language
+                                              question (needs \`embed\`)
+  librarian eval-search <golden.json>         hit@k / MRR of \`search\`
   librarian pack <diff-file|->                Sectioned Context Pack (markdown)
   librarian review <diff-file|-> [--model M] [--dry-run] [--markdown]
                                               LLM review grounded in the pack.
@@ -173,6 +192,9 @@ Usage:
 
 pack/review apply cached strategies by default (--no-cache to disable);
 eval stays on the default strategy unless --use-cache is passed.
+
+retrieve/eval/pack/review --semantic adds similar code from stored embeddings,
+within the leftover budget (no model call; off by default).
 
 Common flags: --db <file> (default: <repo>/.librarian/index.db of the current
 directory), --pretty (indented JSON).
@@ -296,6 +318,7 @@ function main(): void {
         hops: flags.hops,
         budget: flags.budget,
         withSource: flags.source,
+        semantic: flags.semantic,
         repo: flags.repo,
       });
       emit(pack, flags.pretty);
@@ -309,6 +332,7 @@ function main(): void {
         hops: flags.hops,
         budget: flags.budget,
         useCache: flags.useCache ?? false,
+        semantic: flags.semantic,
       });
       store.recordEval({
         golden: positional[0],
@@ -319,10 +343,45 @@ function main(): void {
         budget: flags.budget,
         hops: flags.hops ?? 0,
         usedCache: flags.useCache ?? false,
-        note: flags.note,
+        // keep the ADR-4 time series readable: a semantic run is not a baseline run
+        note: flags.note ?? (flags.semantic ? 'semantic' : undefined),
       });
       emit(report, flags.pretty);
       store.close();
+      break;
+    }
+    case 'embed':
+    case 'search':
+    case 'eval-search': {
+      const arg = positional[0];
+      if (command === 'search' && !arg) fail('usage: librarian search "<question>" [--limit N] [--tests]');
+      if (command === 'eval-search' && !arg) fail('usage: librarian eval-search <golden.json>');
+      const store = openStore(flags);
+      const run = async (): Promise<unknown> => {
+        const provider = resolveEmbeddingProvider({ model: flags.model });
+        if (command === 'embed') {
+          return embedIndex(store, rootResolver(store, flags), provider, { repo: flags.repo });
+        }
+        if (command === 'eval-search') {
+          const { cases } = JSON.parse(readFileSync(arg, 'utf8')) as { cases: SearchCase[] };
+          return evalSearch(store, provider, cases, { repo: flags.repo });
+        }
+        const hits = await semanticSearch(store, provider, arg, {
+          limit: flags.limit,
+          repo: flags.repo,
+          tests: flags.tests,
+        });
+        return hits.map((h) => ({ ...compactSymbol(h), similarity: Math.round(h.similarity * 1000) / 1000 }));
+      };
+      run()
+        .then((result) => {
+          store.close();
+          emit(result, flags.pretty);
+        })
+        .catch((err: Error) => {
+          store.close();
+          fail(`${command} failed: ${err.message}`);
+        });
       break;
     }
     case 'export': {
@@ -466,6 +525,7 @@ function main(): void {
         budget: flags.budget,
         withSource: true,
         useCache: flags.useCache ?? true, // learned strategies apply by default here
+        semantic: flags.semantic,
         repo: flags.repo,
       });
       const logId = store.logRetrieval({

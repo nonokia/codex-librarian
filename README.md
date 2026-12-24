@@ -445,6 +445,26 @@ node bin/librarian.js resolve-dispatches --db idx.db --clear             # 抽�
 数値(同一 golden・resolve の有無だけを変えた A/B): micro recall **0.273 → 1.000**
 — `docs/dispatch-baseline.md`、fixture は `eval/fixtures/cake-taskflow/`。
 
+## 意味検索(ADR-11)
+
+識別子を知らなくても、自然文でコードを探せる。OpenAI 互換の `/embeddings` を持つサーバなら、
+ローカルのモデルサーバでもよい。
+
+```bash
+export EMBEDDING_BASE_URL=…            # API ルート(通常 /v1 で終わる)。既定値は無い
+export EMBEDDING_MODEL=embeddinggemma  # 計測した中で最良
+export EMBEDDING_DOC_PREFIX='title: none | text: '            # モデルが求める接頭辞(任意)
+export EMBEDDING_QUERY_PREFIX='task: code retrieval | query: '
+# EMBEDDING_API_KEY=…                  # 必要な場合のみ
+
+librarian embed                        # ベクトルを作る(変更分のみ。index の後に再実行)
+librarian search "変更された行から起点の関数を特定する"
+librarian pack change.diff --semantic  # 余った予算に「類似実装」を足す(既定は無効)
+```
+
+`embed` は**ソースコードを `EMBEDDING_BASE_URL` に送る**。計測値と限界は
+[`docs/semantic-baseline.md`](docs/semantic-baseline.md)。
+
 ## LLM プロバイダの選択(issue #42 / ADR-10)
 
 LLM を使う 2 機能(`librarian review`、Web の「司書に聞く」)は、プロバイダ抽象

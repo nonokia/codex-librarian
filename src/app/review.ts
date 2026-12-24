@@ -36,7 +36,7 @@ const SYSTEM_PROMPT = `あなたはコードレビュアーである。PR の di
 
 規律:
 - 見つけた問題はすべて報告する。確信が持てないものや軽微なものも、severity と confidence を付けて出す。重要度での自己検閲はしない(下流でフィルタされる)。
-- 各指摘の evidence には、根拠にした Context Pack のセクション名(diff / changed / callers / callees / tests / related)を列挙する。diff 以外を根拠にした指摘こそがこのシステムの価値である。
+- 各指摘の evidence には、根拠にした Context Pack のセクション名(diff / changed / callers / callees / tests / related / similar)を列挙する。diff 以外を根拠にした指摘こそがこのシステムの価値である。
 - スタイルや命名の好みは報告しない。挙動・契約・テスト整合性に集中する。
 - Context Pack に無い情報を推測で補わない。文脈が足りない場合はその旨を summary に書く。`;
 

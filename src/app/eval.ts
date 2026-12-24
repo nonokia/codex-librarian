@@ -104,7 +104,7 @@ export function runEval(
   store: Store,
   rootDir: RootResolver,
   cases: GoldenCase[],
-  opts: { hops?: number; budget?: number; strategy?: Strategy; useCache?: boolean } = {}
+  opts: { hops?: number; budget?: number; strategy?: Strategy; useCache?: boolean; semantic?: boolean } = {}
 ): EvalReport {
   const results: CaseResult[] = [];
 

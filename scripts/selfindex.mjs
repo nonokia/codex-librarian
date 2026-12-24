@@ -13,6 +13,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 
 // self-index scope: our own domain only — fixtures and extractor helpers are
 // other-domain noise (issue #15)
@@ -55,5 +56,12 @@ if (check) {
 } else {
   const report = JSON.parse(cli(['index', '.', '--db', DB, ...includeFlags]));
   writeFileSync(MAP, cli(['map', '--db', DB]));
+  // The db is committed to a public repo: record the root relative to it, not
+  // as this machine's absolute path. Also lets `pack --db` read source from any
+  // checkout. VACUUM because SQLite keeps overwritten text in free space.
+  const db = new DatabaseSync(DB);
+  db.exec(`UPDATE repos SET root = '.'; VACUUM; PRAGMA wal_checkpoint(TRUNCATE);`);
+  db.close();
+  report.root = '.';
   console.log(JSON.stringify({ db: DB, map: MAP, ...report }));
 }

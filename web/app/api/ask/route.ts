@@ -10,7 +10,7 @@ const BUDGET = Number(process.env.LIBRARIAN_ASK_BUDGET ?? 9000);
 const OVERSIZED_FRACTION = Number(process.env.LIBRARIAN_ASK_OVERSIZED_FRACTION ?? 0.4);
 
 const NO_SEEDS_NOTE =
-  '質問の語からシンボルを特定できませんでした。関数名・コンポーネント名を含めて聞いてください(意味検索は未実装です)。';
+  '質問の語からシンボルを特定できませんでした。関数名・コンポーネント名を含めて聞いてください(この画面は意味検索に未対応です。CLI の librarian search が使えます)。';
 
 /**
  * A reduced "signature card" — the form a symbol takes when its full source is
