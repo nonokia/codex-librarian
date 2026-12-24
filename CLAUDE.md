@@ -72,6 +72,7 @@ librarian link [--map f] [--clear]   # repo 間 import 解決(明示宣言、ADR
 librarian resolve-dispatches [--clear]   # フレームワーク規約ディスパッチ解決(命名規約、ADR-9)
 librarian embed                  # シンボルの埋め込み生成(差分のみ。要 EMBEDDING_*、ADR-11)
 librarian search "<質問>"         # 自然文でシンボル検索(要 embed)
+librarian ask "<質問>"            # コードグラフを根拠に LLM が回答(--dry-run で文脈だけ)
 librarian eval-search <golden>   # search の hit@k / MRR
 librarian pack <diff>            # 区画付き Context Pack(markdown)
 librarian review <diff> --markdown   # Claude API でレビュー生成(要 ANTHROPIC_API_KEY)
@@ -270,6 +271,9 @@ dlog の「変更前に `dlog why`」と対になるルール:
   `/embeddings` への接続(env 明示のみ・既定の送信先なし)、後者は `embed` / `search` /
   `eval-search`。ベクトルは `store.ts` が sqlite-vec で扱う。差分への補完(`--semantic`、既定
   無効)は保存済みベクトルだけを使いモデルを呼ばない。数値は `docs/semantic-baseline.md`。
+- `src/app/ask.ts` — 質問応答の本体(起点選び → 展開 → 回答)。`librarian ask` と Web の ask
+  route が共用する。検索と文脈からはテストコードを除く(質問がテストを名指しした場合は残す)。
+- `docs/knowledge-graph-research.md` — ナレッジグラフ拡張の調査と ADR-12 案(**未実装・未承認**)。
 - `templates/librarian-review.yml` — 対象リポジトリに配る GitHub Actions テンプレート(§4-④)。
 - `web/` — Phase 3 の Web UI(Next.js、ADR-5)。蔵書目録(ダッシュボード)/ 書架を歩く
   (グラフ可視化)/ 司書に聞く(グラフ近傍 Q&A、要 ANTHROPIC_API_KEY)。store へは

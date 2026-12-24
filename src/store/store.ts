@@ -66,6 +66,8 @@ export interface NearestOptions {
   limit: number;
   repo?: string;
   excludeKinds?: SymbolKind[];
+  /** applied while streaming, so `limit` counts only what is kept */
+  exclude?: (s: SymbolRow) => boolean;
 }
 
 export interface RepoRow {
@@ -363,12 +365,20 @@ export class Store {
          FROM embeddings e JOIN symbols s ON s.id = e.symbol_id
          WHERE (?2 IS NULL OR s.repo = ?2)
            AND s.kind NOT IN (SELECT value FROM json_each(?3))
-         ORDER BY distance, s.id LIMIT ?4`
+         ORDER BY distance, s.id`
       )
-      .all(vector, opts.repo ?? null, JSON.stringify(opts.excludeKinds ?? []), opts.limit) as ({
-      distance: number;
-    } & Record<string, unknown>)[];
-    return rows.map((r) => ({ ...rowToSymbol(r), similarity: 1 - r.distance }));
+      .iterate(vector, opts.repo ?? null, JSON.stringify(opts.excludeKinds ?? [])) as Iterable<
+      { distance: number } & Record<string, unknown>
+    >;
+    const out: ScoredSymbol[] = [];
+    if (opts.limit <= 0) return out;
+    for (const r of rows) {
+      const symbol = rowToSymbol(r);
+      if (opts.exclude?.(symbol)) continue;
+      out.push({ ...symbol, similarity: 1 - r.distance });
+      if (out.length >= opts.limit) break;
+    }
+    return out;
   }
 
   getMeta(key: string): string | null {

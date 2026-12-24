@@ -34,7 +34,8 @@ graph-first な AI レビュー & 知識資産化プラットフォーム。
   cd web && npm install
   LIBRARIAN_DB=/path/to/idx.db npm run dev   # http://localhost:3000
   ```
-- 意味的補完(embeddings)は未着手 — ask は語彙一致 + グラフ近傍で動く(UI に明記)。
+- 意味検索(ADR-11): 自然文での検索と、「司書に聞く」/ `librarian ask` の起点選び。
+  埋め込みが無い環境では従来どおり語彙一致 + グラフ近傍で動く。
 - **Go 対応実装済み(issue #7)**: `go-extractor/`(`golang.org/x/tools/go/packages`
   ベースの抽出バイナリ)を子プロセスとして呼ぶ第 2 の Extractor。正解セット 12 ケース、
   fixture ベースライン micro recall 95.7% — 詳細は [`docs/go-baseline.md`](docs/go-baseline.md)。
@@ -460,6 +461,14 @@ export EMBEDDING_QUERY_PREFIX='task: code retrieval | query: '
 librarian embed                        # ベクトルを作る(変更分のみ。index の後に再実行)
 librarian search "変更された行から起点の関数を特定する"
 librarian pack change.diff --semantic  # 余った予算に「類似実装」を足す(既定は無効)
+```
+
+質問への回答(`librarian ask`、Web の「司書に聞く」)は、`embed` 済みかつ `EMBEDDING_BASE_URL` が
+設定されていれば意味検索も使う。LLM もローカルのサーバに向ければ、質問から回答まで手元で完結する:
+
+```bash
+export LLM_PROVIDER=openai-compatible LLM_OPENAI_COMPATIBLE_BASE_URL=… LLM_MODEL=…
+librarian ask "再インデックスで消えた関数のベクトルはどうなる?" --markdown
 ```
 
 `embed` は**ソースコードを `EMBEDDING_BASE_URL` に送る**。計測値と限界は

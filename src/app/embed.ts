@@ -10,7 +10,8 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { EmbeddingProvider } from '../llm/embedding.js';
+import { resolveEmbeddingProvider, type EmbeddingProvider } from '../llm/embedding.js';
+import { isTest } from '../core/contextpack.js';
 import type { ExpectedEntry } from './eval.js';
 import type { ScoredSymbol, Store, SymbolRow } from '../store/store.js';
 
@@ -83,7 +84,15 @@ export async function embedIndex(
   return report;
 }
 
-/** Nearest symbols to a question. Test blocks are left out unless asked for. */
+/**
+ * The provider for optional semantic features: undefined unless the index has
+ * vectors AND an endpoint is configured. Once both hold, failures are errors.
+ */
+export function configuredEmbedding(store: Store): EmbeddingProvider | undefined {
+  return store.hasEmbeddings() && process.env.EMBEDDING_BASE_URL ? resolveEmbeddingProvider() : undefined;
+}
+
+/** Nearest symbols to a question. Test code is left out unless asked for. */
 export async function semanticSearch(
   store: Store,
   provider: EmbeddingProvider,
@@ -95,7 +104,7 @@ export async function semanticSearch(
   return store.nearestToVector(vector, {
     limit: opts.limit ?? 10,
     repo: opts.repo,
-    excludeKinds: opts.tests ? [] : ['testblock'],
+    exclude: opts.tests ? undefined : isTest,
   });
 }
 

@@ -183,7 +183,7 @@ export function expandContext(
   store: Store,
   roots: RootResolver,
   seeds: Seed[],
-  opts: { strategy?: Strategy; hops?: number; budget?: number; withSource?: boolean; demote?: Demote } = {}
+  opts: { strategy?: Strategy; hops?: number; budget?: number; withSource?: boolean; demote?: Demote; exclude?: (s: SymbolRow) => boolean } = {}
 ): ContextPack {
   const strategy = opts.strategy ?? DEFAULT_STRATEGY;
   const hops = opts.hops ?? strategy.hops;
@@ -244,7 +244,7 @@ export function expandContext(
   let used = 0;
 
   const pool = [...best.values()]
-    .filter((c) => !seedIds.has(c.symbol.id))
+    .filter((c) => !seedIds.has(c.symbol.id) && !opts.exclude?.(c.symbol))
     .map((c) => ({ c, cost: sourceOf(c.symbol).length }));
 
   // Greedy packing with per-file diminishing returns: each item already

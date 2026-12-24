@@ -11,7 +11,8 @@ import { encodeScip } from './protocol/scip.js';
 import { parseUnifiedDiff } from './core/diff.js';
 import { retrieveForDiff, DEFAULT_BUDGET } from './core/retrieval.js';
 import { loadGoldenFile, runEval } from './app/eval.js';
-import { embedIndex, evalSearch, semanticSearch, type SearchCase } from './app/embed.js';
+import { configuredEmbedding, embedIndex, evalSearch, semanticSearch, type SearchCase } from './app/embed.js';
+import { answer, buildAskContext } from './app/ask.js';
 import { resolveEmbeddingProvider } from './llm/embedding.js';
 import { assembleReviewPack, renderReviewPack } from './core/contextpack.js';
 import { generateReview, buildReviewRequest, renderReviewMarkdown } from './app/review.js';
@@ -175,6 +176,10 @@ Usage:
   librarian search "<question>" [--limit N] [--tests]
                                               Symbols closest to a natural-language
                                               question (needs \`embed\`)
+  librarian ask "<question>" [--model M] [--dry-run] [--markdown]
+                                              Answer from the code graph. Finds
+                                              code by meaning too when the index is
+                                              embedded and EMBEDDING_* is set
   librarian eval-search <golden.json>         hit@k / MRR of \`search\`
   librarian pack <diff-file|->                Sectioned Context Pack (markdown)
   librarian review <diff-file|-> [--model M] [--dry-run] [--markdown]
@@ -348,6 +353,37 @@ function main(): void {
       });
       emit(report, flags.pretty);
       store.close();
+      break;
+    }
+    case 'ask': {
+      const question = positional[0];
+      if (!question) fail('usage: librarian ask "<question>" [--model M] [--dry-run] [--markdown]');
+      const store = openStore(flags);
+      const run = async (): Promise<void> => {
+        const context = await buildAskContext(store, rootResolver(store, flags), question, {
+          embedding: configuredEmbedding(store),
+          repo: flags.repo,
+        });
+        if (!context) throw new Error('no symbol matches this question');
+        const { cited, seeding, request } = context;
+        if (flags.dryRun) {
+          emit({ dry_run: true, seeding, cited, prompt: request.messages[0].content }, flags.pretty);
+          return;
+        }
+        const text = await answer(context, resolveProvider({ model: flags.model }));
+        if (flags.markdown) {
+          const refs = cited.map((c) => `- ${c.name} — \`${c.file}:${c.span[0]}-${c.span[1]}\``);
+          console.log(`${text}\n\n---\n${refs.join('\n')}`);
+        } else {
+          emit({ answer: text, seeding, cited }, flags.pretty);
+        }
+      };
+      run()
+        .then(() => store.close())
+        .catch((err: Error) => {
+          store.close();
+          fail(`ask failed: ${err.message}`);
+        });
       break;
     }
     case 'embed':

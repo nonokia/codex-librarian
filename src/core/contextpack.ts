@@ -25,9 +25,11 @@ export interface ReviewPack {
   budget: number;
 }
 
-const TEST_FILE = /\.(test|spec)\.[jt]sx?$|(^|\/)__tests__\/|_test\.go$|Test\.php$/;
+const TEST_FILE =
+  /\.(test|spec)\.[jt]sx?$|(^|\/)__tests__\/|_test\.go$|Test\.php$|(^|\/)(test_[^/]+|[^/]+_test)\.py$/;
 
-function isTest(item: ContextItem): boolean {
+/** Test blocks, and the helpers and fixtures declared around them. */
+export function isTest(item: { kind: string; file: string }): boolean {
   return item.kind === 'testblock' || TEST_FILE.test(item.file);
 }
 
