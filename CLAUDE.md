@@ -84,6 +84,19 @@ cd web && npm install
 LIBRARIAN_DB=/path/to/idx.db npm run dev   # http://localhost:3000
 ```
 
+## Git workflow
+
+PR は既定では作らない(過去の PR 30 件はすべてレビュー・コメントなしでマージされており、変更の
+理由は dlog とコミットメッセージ、計測値は `docs/` に残るため)。
+
+- **通常の変更**: 全テストを通してから main に直接コミットし、push する。
+- **大きい変更・実験**: ブランチで作業して結果を報告し、ユーザーの承認後に main へマージする。
+- **squash / rebase で取り込まない。** dlog の決定はコミット SHA に紐づくため、SHA が変わると
+  決定とコードの対応が切れる。マージは fast-forward か merge commit で行う。
+- **PR を再開する条件**: `librarian review` の品質を計測できるようになり、自分の PR をレビュー
+  させて `feedback` を集める運用を始めるとき。
+- テストは Go / PHP / PyYAML が無いと該当分がスキップされる。スキップ 0 件を確認すること。
+
 ## Self-index first (required — issue #15)
 
 このリポジトリは **自分自身の committed self-index** を持つ(dogfooding)。
