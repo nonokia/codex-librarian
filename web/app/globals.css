@@ -60,6 +60,7 @@ table.ledger { width: 100%; border-collapse: collapse; font-size: 13px; }
 table.ledger th { text-align: left; color: var(--ink-2); font-weight: 500; border-bottom: 1px solid var(--rule); padding: 6px 8px; }
 table.ledger td { border-bottom: 1px solid var(--rule); padding: 6px 8px; font-variant-numeric: tabular-nums; }
 table.ledger tr:last-child td { border-bottom: none; }
+summary { cursor: pointer; font-size: 13px; color: var(--ink-2); }
 .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; }
 .muted { color: var(--ink-3); }
 .pill { display: inline-block; border: 1px solid var(--rule); border-radius: 999px; padding: 0 8px; font-size: 11.5px; color: var(--ink-2); }

@@ -36,6 +36,8 @@ export interface Cited {
   excerpt?: boolean;
   /** a document section, not code (ADR-12) */
   doc?: boolean;
+  /** the answer names or quotes it (citations.ts) */
+  named?: boolean;
 }
 
 export interface AskContext {
@@ -44,6 +46,8 @@ export interface AskContext {
   body: string;
   request: LlmRequest;
   cited: Cited[];
+  /** the text of each document section in `cited` */
+  docText: Map<Cited, string>;
   seeding: 'lexical' | 'lexical+semantic';
 }
 
@@ -185,12 +189,15 @@ export async function buildAskContext(
   }
 
   const docs: string[] = [];
+  const docText = new Map<Cited, string>();
   if (opts.embedding && opts.docs !== false && store.hasDocs(opts.repo)) {
     const { docsQueryPrefix, queryPrefix } = opts.embedding;
     const [vector] = await opts.embedding.embed([(docsQueryPrefix ?? queryPrefix) + question]);
     for (const d of selectSections(store, vector, opts.repo)) {
       const title = d.heading || d.file;
-      cited.push({ name: title, file: d.file, span: d.span, doc: true });
+      const section: Cited = { name: title, file: d.file, span: d.span, doc: true };
+      cited.push(section);
+      docText.set(section, d.text);
       docs.push(
         `### ${title} — ${d.file}:${d.span[0]}-${d.span[1]} (${DOC_LABEL[d.kind]}${d.retired ? '・過去の記録' : ''})\n${d.text}`
       );
@@ -206,6 +213,7 @@ export async function buildAskContext(
     question,
     body,
     cited,
+    docText,
     seeding: opts.embedding ? 'lexical+semantic' : 'lexical',
     request: {
       maxTokens: 4096,

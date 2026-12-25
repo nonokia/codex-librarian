@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { openLibrarian } from '@/lib/librarian';
-import { answer, buildAskContext, configuredEmbedding, resolveProvider, LlmAuthError } from '@/lib/llm';
+import { answer, buildAskContext, configuredEmbedding, markNamed, resolveProvider, LlmAuthError } from '@/lib/llm';
 import type { AskContext } from '@/lib/llm';
 
 const num = (v: string | undefined) => (v === undefined ? undefined : Number(v));
@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
       });
     }
     const text = await answer(context, resolveProvider());
-    return NextResponse.json({ answer: text, cited: context.cited, seeding: context.seeding });
+    return NextResponse.json({ answer: text, cited: markNamed(text, context), seeding: context.seeding });
   } catch (err) {
     const auth = err instanceof LlmAuthError;
     const hint = context ? '(文脈の選定までは動いています — 下の「参照した蔵書」参照)' : '';

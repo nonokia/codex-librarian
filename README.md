@@ -471,6 +471,9 @@ export LLM_PROVIDER=openai-compatible LLM_OPENAI_COMPATIBLE_BASE_URL=… LLM_MOD
 librarian ask "再インデックスで消えた関数のベクトルはどうなる?" --markdown
 ```
 
+参照したコードと文書は、回答の中で触れられたものを先に、残りを後に並べる
+([`docs/citations-baseline.md`](docs/citations-baseline.md))。
+
 設計文書や仕様書も根拠にできる(ADR-12)。リポジトリ内の Markdown を取り込むと、「なぜそうしたか」の
 質問に文書の該当箇所を添えて答える:
 

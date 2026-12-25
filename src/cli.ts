@@ -14,6 +14,7 @@ import { loadGoldenFile, runEval } from './app/eval.js';
 import { ingestDocs } from './app/docs.js';
 import { configuredEmbedding, embedIndex, evalSearch, semanticSearch, type SearchCase } from './app/embed.js';
 import { answer, buildAskContext, evalDocs, evalReasons, type DocsCase, type ReasonCase } from './app/ask.js';
+import { markNamed } from './app/citations.js';
 import { resolveEmbeddingProvider } from './llm/embedding.js';
 import { assembleReviewPack, renderReviewPack } from './core/contextpack.js';
 import { generateReview, buildReviewRequest, renderReviewMarkdown } from './app/review.js';
@@ -375,15 +376,20 @@ function main(): void {
           repo: flags.repo,
         });
         if (!context) throw new Error('no symbol matches this question');
-        const { cited, seeding, request } = context;
+        const { seeding, request } = context;
         if (flags.dryRun) {
-          emit({ dry_run: true, seeding, cited, prompt: request.messages[0].content }, flags.pretty);
+          emit({ dry_run: true, seeding, cited: context.cited, prompt: request.messages[0].content }, flags.pretty);
           return;
         }
         const text = await answer(context, resolveProvider({ model: flags.model }));
+        const cited = markNamed(text, context);
         if (flags.markdown) {
-          const refs = cited.map((c) => `- ${c.name} — \`${c.file}:${c.span[0]}-${c.span[1]}\``);
-          console.log(`${text}\n\n---\n${refs.join('\n')}`);
+          const refs = (named: boolean) =>
+            cited
+              .filter((c) => !!c.named === named)
+              .map((c) => `- ${c.name} — \`${c.file}:${c.span[0]}-${c.span[1]}\``);
+          const list = (title: string, items: string[]) => (items.length > 0 ? `\n\n${title}\n\n${items.join('\n')}` : '');
+          console.log(`${text}\n\n---${list('回答に出てくるもの', refs(true))}${list('ほかに参照したもの', refs(false))}`);
         } else {
           emit({ answer: text, seeding, cited }, flags.pretty);
         }

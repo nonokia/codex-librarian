@@ -11,6 +11,35 @@ interface Cited {
   /** the signature plus the matching parts of the body */
   excerpt?: boolean;
   doc?: boolean;
+  /** the answer names it */
+  named?: boolean;
+}
+
+function CitedTable({ items }: { items: Cited[] }) {
+  return (
+    <table className="ledger">
+      <tbody>
+        {items.map((c, i) => (
+          <tr key={i}>
+            <td>
+              {c.name}
+              {c.doc && (
+                <span className="muted" style={{ fontSize: 11, marginLeft: 6 }}>
+                  (文書)
+                </span>
+              )}
+              {c.reduced && (
+                <span className="muted" style={{ fontSize: 11, marginLeft: 6 }}>
+                  {c.excerpt ? '(抜粋)' : '(シグネチャのみ)'}
+                </span>
+              )}
+            </td>
+            <td className="mono muted">{c.file}:{c.span[0]}-{c.span[1]}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
 }
 
 export default function AskPanel() {
@@ -48,6 +77,9 @@ export default function AskPanel() {
     }
   }
 
+  const named = cited.filter((c) => c.named);
+  const others = cited.filter((c) => !c.named);
+
   return (
     <>
       <div style={{ display: 'flex', gap: 8 }}>
@@ -79,30 +111,25 @@ export default function AskPanel() {
       {cited.length > 0 && (
         <>
           <h2>参照した蔵書</h2>
-          <div className="card">
-            <table className="ledger">
-              <tbody>
-                {cited.map((c, i) => (
-                  <tr key={i}>
-                    <td>
-                      {c.name}
-                      {c.doc && (
-                        <span className="muted" style={{ fontSize: 11, marginLeft: 6 }}>
-                          (文書)
-                        </span>
-                      )}
-                      {c.reduced && (
-                        <span className="muted" style={{ fontSize: 11, marginLeft: 6 }}>
-                          {c.excerpt ? '(抜粋)' : '(シグネチャのみ)'}
-                        </span>
-                      )}
-                    </td>
-                    <td className="mono muted">{c.file}:{c.span[0]}-{c.span[1]}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {named.length > 0 && (
+            <div className="card">
+              <CitedTable items={named} />
+            </div>
+          )}
+          {answer ? (
+            <details className="card" style={{ marginTop: named.length > 0 ? 12 : 0 }}>
+              <summary>
+                {named.length > 0
+                  ? `ほかに参照した ${others.length} 件(回答には出てこないもの)`
+                  : `${others.length} 件(回答の中で触れられたものはありません)`}
+              </summary>
+              <CitedTable items={others} />
+            </details>
+          ) : (
+            <div className="card">
+              <CitedTable items={others} />
+            </div>
+          )}
         </>
       )}
     </>
