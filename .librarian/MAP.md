@@ -143,11 +143,11 @@
 - function defaultDb L119-122 `(repoRoot?: string): string`
 - function emit L124-126 `(value: unknown, pretty: boolean): void`
 - function fail L128-131 `(message: string): never`
-- variable HELP L133-215
-- function openStore L217-221 `(flags: Flags): Store`
-- function compactSymbol L223-233 `(s: SymbolRow)`
-- function rootResolver L239-247 `(store: Store, flags: Flags): (repo: string) => string | null`
-- function main L249-654 `(): void`
+- variable HELP L133-214
+- function openStore L216-220 `(flags: Flags): Store`
+- function compactSymbol L222-232 `(s: SymbolRow)`
+- function rootResolver L238-246 `(store: Store, flags: Flags): (repo: string) => string | null`
+- function main L248-653 `(): void`
 
 ### src/core/contextpack.ts
 
