@@ -7,9 +7,9 @@
 ## Stats
 
 - files: 90
-- symbols: 931
-- edges: 5226 (unresolved: 2914)
-- symbols by kind: class=16, function=268, interface=92, method=79, module=90, testblock=212, typealias=16, variable=158
+- symbols: 933
+- edges: 5239 (unresolved: 2924)
+- symbols by kind: class=16, function=268, interface=92, method=79, module=90, testblock=213, typealias=16, variable=159
 
 ## Files
 
@@ -21,24 +21,25 @@
 - variable MATCHED_CHUNKS L26-26
 - variable EXCERPTS_PER_SYMBOL L27-27
 - interface Cited L29-41
-- interface AskContext L43-52
-- interface AskOptions L54-65
-- variable DOC_LABEL L67-67
-- function signatureCard L74-79 `(sym: Pick<SymbolRow, 'kind' | 'name' | 'container' | 'signature' | 'doc'>): string`
-- function selectSeeds L81-97 `(store: Store, question: string, vector: Float32Array | undefined, opts: AskOptions): SymbolRow[]`
-- function reducer L104-125 `(store: Store, roots: RootResolver, vector: Float32Array | undefined, opts: AskOptions)`
-- variable EXCERPT_MARK L127-127
-- function buildAskContext L130-235 `(store: Store, roots: RootResolver, question: string, opts: AskOptions = {}): Promise<AskContext | null>`
-- variable NO_REASON L238-238
-- function withQuestion L241-241 `(body: string, ask: string)`
-- function asksReason L243-243 `(question: string)`
-- variable REASON_CHECK L245-249
-- function statesReason L257-266 `(reply: string): boolean`
-- function answer L268-283 `(context: AskContext, provider: LlmProvider): Promise<string>`
-- interface DocsCase L285-292
-- function evalDocs L295-337 `(store: Store, roots: RootResolver, embedding: EmbeddingProvider, cases: DocsCase[], opts: { repo?: string } = {})`
-- typealias ReasonCase L339-343
-- function evalReasons L350-392 `(store: Store, roots: RootResolver, embedding: EmbeddingProvider, provider: LlmProvider, cases: ReasonCase[], opts: { repo?: string } = {})`
+- interface AskContext L43-54
+- interface AskOptions L56-67
+- variable DOC_LABEL L69-69
+- function signatureCard L76-81 `(sym: Pick<SymbolRow, 'kind' | 'name' | 'container' | 'signature' | 'doc'>): string`
+- function selectSeeds L83-99 `(store: Store, question: string, vector: Float32Array | undefined, opts: AskOptions): SymbolRow[]`
+- function reducer L106-127 `(store: Store, roots: RootResolver, vector: Float32Array | undefined, opts: AskOptions)`
+- variable EXCERPT_MARK L129-129
+- function buildAskContext L132-247 `(store: Store, roots: RootResolver, question: string, opts: AskOptions = {}): Promise<AskContext | null>`
+- variable NO_REASON L250-250
+- function answerPrompt L260-269 `(question: string, body: string)`
+- variable MATERIAL L271-273
+- function asksReason L275-275 `(question: string)`
+- variable REASON_CHECK L277-281
+- function statesReason L289-298 `(reply: string): boolean`
+- function answer L300-312 `(context: AskContext, provider: LlmProvider): Promise<string>`
+- interface DocsCase L314-321
+- function evalDocs L324-366 `(store: Store, roots: RootResolver, embedding: EmbeddingProvider, cases: DocsCase[], opts: { repo?: string } = {})`
+- typealias ReasonCase L368-372
+- function evalReasons L379-421 `(store: Store, roots: RootResolver, embedding: EmbeddingProvider, provider: LlmProvider, cases: ReasonCase[], opts: { repo?: string } = {})`
 
 ### src/app/citations.ts
 
@@ -604,6 +605,7 @@
 - testblock test(a question about a reason is answered only when the context states one) L79-100
 - testblock test(statesReason: a declaration or a bare value is not a reason) L102-113
 - testblock test(evalReasons separates unrecorded, recorded and not-retrieved questions) L115-127
+- testblock test(the question frames the excerpts, so a prompt found in the code is not the last word) L129-140
 
 ### src/test/chunk.test.ts
 
@@ -1475,10 +1477,7 @@
 - src/app/ask.ts ReasonCase —references→ src/app/ask.ts DocsCase
 - src/app/ask.ts answer —references→ src/app/ask.ts AskContext
 - src/app/ask.ts answer —references→ src/app/ask.ts NO_REASON
-- src/app/ask.ts answer —references→ src/app/ask.ts REASON_CHECK
-- src/app/ask.ts answer —calls→ src/app/ask.ts asksReason
 - src/app/ask.ts answer —calls→ src/app/ask.ts statesReason
-- src/app/ask.ts answer —calls→ src/app/ask.ts withQuestion
 - src/app/ask.ts answer —calls→ src/llm/provider.ts LlmProvider
 - src/app/ask.ts answer —references→ src/llm/provider.ts LlmProvider
 - src/app/ask.ts buildAskContext —references→ src/app/ask.ts AskContext
@@ -1488,10 +1487,13 @@
 - src/app/ask.ts buildAskContext —references→ src/app/ask.ts DEFAULT_OVERSIZED_FRACTION
 - src/app/ask.ts buildAskContext —references→ src/app/ask.ts DOC_LABEL
 - src/app/ask.ts buildAskContext —references→ src/app/ask.ts EXCERPT_MARK
+- src/app/ask.ts buildAskContext —references→ src/app/ask.ts MATERIAL
 - src/app/ask.ts buildAskContext —references→ src/app/ask.ts NO_REASON
+- src/app/ask.ts buildAskContext —references→ src/app/ask.ts REASON_CHECK
+- src/app/ask.ts buildAskContext —calls→ src/app/ask.ts answerPrompt
+- src/app/ask.ts buildAskContext —calls→ src/app/ask.ts asksReason
 - src/app/ask.ts buildAskContext —calls→ src/app/ask.ts reducer
 - src/app/ask.ts buildAskContext —calls→ src/app/ask.ts selectSeeds
-- src/app/ask.ts buildAskContext —calls→ src/app/ask.ts withQuestion
 - src/app/ask.ts buildAskContext —calls→ src/app/docs.ts selectSections
 - src/app/ask.ts buildAskContext —references→ src/core/contextpack.ts isTest
 - src/app/ask.ts buildAskContext —references→ src/core/retrieval.ts ContextItem
@@ -2343,6 +2345,9 @@
 - src/test/ask.test.ts test(test helpers neither seed a question nor crowd its context) —calls→ src/app/index.ts indexRepo
 - src/test/ask.test.ts test(test helpers neither seed a question nor crowd its context) —references→ src/test/ask.test.ts embedding
 - src/test/ask.test.ts test(test helpers neither seed a question nor crowd its context) —calls→ src/test/ask.test.ts repo
+- src/test/ask.test.ts test(the question frames the excerpts, so a prompt found in the code is not the last word) —calls→ src/app/ask.ts buildAskContext
+- src/test/ask.test.ts test(the question frames the excerpts, so a prompt found in the code is not the last word) —calls→ src/app/index.ts indexRepo
+- src/test/ask.test.ts test(the question frames the excerpts, so a prompt found in the code is not the last word) —calls→ src/store/store.ts Store
 - src/test/chunk.test.ts LONG —calls→ src/test/chunk.test.ts filler
 - src/test/chunk.test.ts embedding —references→ src/llm/embedding.ts EmbeddingProvider
 - src/test/chunk.test.ts repo —calls→ src/app/index.ts indexRepo
@@ -3510,25 +3515,25 @@
 
 - 141× equal (calls)
 - 132× map (calls)
-- 121× node:path#join (calls)
-- 98× ok (calls)
+- 122× node:path#join (calls)
+- 99× ok (calls)
 - 76× deepEqual (calls)
 - 70× some (calls)
 - 55× filter (calls)
 - 53× prepare (calls)
+- 52× node:fs#mkdtempSync (calls)
+- 52× node:os#tmpdir (calls)
 - 51× get (calls)
-- 51× node:fs#mkdtempSync (calls)
-- 51× node:os#tmpdir (calls)
-- 49× node:fs#writeFileSync (calls)
+- 50× node:fs#writeFileSync (calls)
 - 48× node:path (imports)
 - 47× node:fs (imports)
 - 45× push (calls)
 - 45× stringify (calls)
 - 43× node:path#join (imports)
 - 41× Error (calls)
-- 40× join (calls)
+- 41× join (calls)
+- 40× slice (calls)
 - 39× node:fs#rmSync (calls)
-- 39× slice (calls)
 - 38× find (calls)
 - 37× Map (calls)
 - 34× node:child_process#spawnSync (calls)
@@ -3558,16 +3563,16 @@
 - 21× node:url#fileURLToPath (imports)
 - 21× sort (calls)
 - 18× node:fs#rmSync (imports)
+- 18× startsWith (calls)
 - 18× test (calls)
-- 17× startsWith (calls)
 - 16× node:fs#mkdirSync (imports)
 - 16× run (calls)
 - 15× exec (calls)
 - 15× throws (calls)
 - 14× json (calls)
+- 13× match (calls)
 - 13× node:child_process (imports)
 - 13× node:child_process#spawnSync (imports)
-- 12× match (calls)
 - 12× node:fs#existsSync (imports)
 - 12× node:fs#readFileSync (calls)
 - 11× node:fs#readFileSync (imports)
@@ -3617,6 +3622,7 @@
 - 4× RegExp (calls)
 - 4× close (calls)
 - 4× doesNotMatch (calls)
+- 4× indexOf (calls)
 - 4× isIdentifier (calls)
 - 4× isInteger (calls)
 - 4× node:path#basename (calls)
@@ -3632,7 +3638,6 @@
 - 3× flatMap (calls)
 - 3× forEach (calls)
 - 3× getText (calls)
-- 3× indexOf (calls)
 - 3× isArrowFunction (calls)
 - 3× isCallExpression (calls)
 - 3× isFunctionDeclaration (calls)
