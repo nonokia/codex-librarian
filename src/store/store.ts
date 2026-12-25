@@ -236,7 +236,7 @@ CREATE TABLE IF NOT EXISTS embeddings (
 ) WITHOUT ROWID;
 `;
 
-/** Documents (ADR-12 proposal), kept apart from symbols/edges so code retrieval never sees them. */
+/** Documents (ADR-12), kept apart from symbols/edges so code retrieval never sees them. */
 const DOCS_SCHEMA = `
 CREATE TABLE IF NOT EXISTS doc_sections (
   id         TEXT PRIMARY KEY,
@@ -373,7 +373,7 @@ export class Store {
     return Number(this.db.prepare(`DELETE FROM embeddings WHERE symbol_id NOT IN (${live})`).run().changes);
   }
 
-  // ---- documents (ADR-12 proposal) ----
+  // ---- documents (ADR-12) ----
 
   replaceDocs(repo: string, sections: DocSection[]): void {
     this.db.exec(DOCS_SCHEMA);

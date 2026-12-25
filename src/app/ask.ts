@@ -25,7 +25,7 @@ export interface Cited {
   span: [number, number];
   /** handed to the model as a signature card, not full source (#41) */
   reduced?: boolean;
-  /** a document section, not code (ADR-12 proposal) */
+  /** a document section, not code (ADR-12) */
   doc?: boolean;
 }
 

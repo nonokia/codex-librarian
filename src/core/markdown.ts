@@ -1,4 +1,4 @@
-/** Markdown → retrievable sections (ADR-12 proposal). Pure and deterministic. */
+/** Markdown → retrievable sections (ADR-12). Pure and deterministic. */
 import type { DocKind } from '../store/store.js';
 
 export interface MarkdownSection {

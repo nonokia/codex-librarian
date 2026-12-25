@@ -70,7 +70,7 @@ librarian graph <symbol>         # k-hop 近傍探索
 librarian eval <golden.json>     # retrieval match 率の計測(ADR-4)
 librarian link [--map f] [--clear]   # repo 間 import 解決(明示宣言、ADR-8)
 librarian resolve-dispatches [--clear]   # フレームワーク規約ディスパッチ解決(命名規約、ADR-9)
-librarian docs                   # Markdown 文書を節単位で取り込む(embed の前に。試作、ADR-12 案)
+librarian docs                   # Markdown 文書を節単位で取り込む(embed の前に。ADR-12)
 librarian embed                  # シンボルの埋め込み生成(差分のみ。要 EMBEDDING_*、ADR-11)
 librarian search "<質問>"         # 自然文でシンボル検索(要 embed)
 librarian ask "<質問>"            # コードグラフを根拠に LLM が回答(--dry-run で文脈だけ)
@@ -275,10 +275,10 @@ dlog の「変更前に `dlog why`」と対になるルール:
   無効)は保存済みベクトルだけを使いモデルを呼ばない。数値は `docs/semantic-baseline.md`。
 - `src/app/ask.ts` — 質問応答の本体(起点選び → 展開 → 回答)。`librarian ask` と Web の ask
   route が共用する。検索と文脈からはテストコードを除く(質問がテストを名指しした場合は残す)。
-- `src/app/docs.ts` / `src/core/markdown.ts` — 文書の取り込みと検索(ADR-12 案、**採用は承認待ち**)。
+- `src/app/docs.ts` / `src/core/markdown.ts` — 文書の取り込みと検索(ADR-12)。
   節は専用テーブルに置き、コードの retrieval には混ぜない。コードへの紐づけは計測で検索を
   上回らなかったため持たない。数値は `docs/docs-search-baseline.md`。
-- `docs/knowledge-graph-research.md` — ナレッジグラフ拡張の調査と ADR-12 案。
+- `docs/knowledge-graph-research.md` — ナレッジグラフ拡張の調査と ADR-12 の検討経緯。
 - `templates/librarian-review.yml` — 対象リポジトリに配る GitHub Actions テンプレート(§4-④)。
 - `web/` — Phase 3 の Web UI(Next.js、ADR-5)。蔵書目録(ダッシュボード)/ 書架を歩く
   (グラフ可視化)/ 司書に聞く(グラフ近傍 Q&A、要 ANTHROPIC_API_KEY)。store へは

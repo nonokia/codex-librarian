@@ -171,8 +171,7 @@ Usage:
                                               --clear reverts to unresolved
   librarian docs [--repo <name>] [--include <prefix>]...
                                               Take in Markdown documents so \`ask\`
-                                              can cite them (experimental, ADR-12
-                                              proposal). Run before \`embed\`
+                                              can cite them (ADR-12). Run before \`embed\`
   librarian embed [--model M] [--repo <name>]
                                               Embed symbols for semantic search
                                               (ADR-11; incremental). Sends source

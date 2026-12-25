@@ -1,4 +1,4 @@
-/** Documents as a source of "why" (ADR-12 proposal): splitting, storing, asking. */
+/** Documents as a source of "why" (ADR-12): splitting, storing, asking. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';

@@ -1,5 +1,5 @@
 /**
- * Repository documents as a source of "why" (ADR-12 proposal).
+ * Repository documents as a source of "why" (ADR-12).
  *
  * `librarian docs` stores Markdown sections next to the code graph; `embed`
  * then covers them, and `ask` finds them by meaning. Sections are not tied to
