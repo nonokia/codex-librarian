@@ -1,5 +1,5 @@
 /**
- * Long bodies → embeddable pieces (hierarchical chunking). A symbol stays the
+ * Long bodies → embeddable pieces (hierarchical chunking, ADR-11). A symbol stays the
  * unit of the graph and of the answer; its pieces only decide whether it is
  * found, and which part of it is shown when the whole does not fit.
  */

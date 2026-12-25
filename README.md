@@ -486,6 +486,10 @@ librarian embed                        # 文書のベクトルも作る
 「理由の記録は見つかりませんでした」とだけ答える(もっともらしい理由の創作を防ぐため。LLM の呼び出しが
 1 回増える)。計測値は [`docs/unrecorded-baseline.md`](docs/unrecorded-baseline.md)。
 
+長い関数は断片にも分けて埋め込むので、奥にある処理も質問から見つかる(ADR-11、
+[`docs/long-body-baseline.md`](docs/long-body-baseline.md))。以前の版で作った索引は、`librarian embed` を
+もう一度実行すると断片が加わる。
+
 `embed` は**ソースコードと取り込んだ文書を `EMBEDDING_BASE_URL` に送る**。計測値と限界は
 [`docs/semantic-baseline.md`](docs/semantic-baseline.md)。
 
