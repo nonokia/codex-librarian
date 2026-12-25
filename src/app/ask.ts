@@ -11,17 +11,20 @@
  * is asked whether the context states the reason at all. Asked to answer
  * directly, it makes a plausible one up (docs/unrecorded-baseline.md).
  */
-import { expandContext, type ContextItem, type RootResolver, type Seed } from '../core/retrieval.js';
+import { expandContext, readSource, type ContextItem, type RootResolver, type Seed } from '../core/retrieval.js';
 import { isTest } from '../core/contextpack.js';
 import type { EmbeddingProvider } from '../llm/embedding.js';
 import type { LlmProvider, LlmRequest } from '../llm/provider.js';
-import type { Store, SymbolRow } from '../store/store.js';
+import type { Store, SymbolChunk, SymbolRow } from '../store/store.js';
 import { selectSections } from './docs.js';
-import { semanticSearch } from './embed.js';
+import { chunkHash, nearestSymbols } from './embed.js';
 
 const MAX_SEEDS = 5;
 export const DEFAULT_ASK_BUDGET = 9000;
 const DEFAULT_OVERSIZED_FRACTION = 0.4;
+/** Pieces of long symbols near enough to the question to be shown when the whole does not fit. */
+const MATCHED_CHUNKS = 20;
+const EXCERPTS_PER_SYMBOL = 2;
 
 export interface Cited {
   name: string;
@@ -29,6 +32,8 @@ export interface Cited {
   span: [number, number];
   /** handed to the model as a signature card, not full source (#41) */
   reduced?: boolean;
+  /** reduced, but with the pieces of the body that match the question */
+  excerpt?: boolean;
   /** a document section, not code (ADR-12) */
   doc?: boolean;
 }
@@ -51,6 +56,8 @@ export interface AskOptions {
   oversizedFraction?: number;
   /** false leaves document sections out; they need `embedding` and `librarian docs` */
   docs?: boolean;
+  /** false ignores the pieces of long symbols (for comparison) */
+  chunks?: boolean;
 }
 
 const DOC_LABEL = { spec: '仕様', decision: '設計判断', proposal: '変更提案', doc: '文書' } as const;
@@ -67,7 +74,7 @@ function signatureCard(sym: Pick<SymbolRow, 'kind' | 'name' | 'container' | 'sig
   return lines.join('\n');
 }
 
-async function selectSeeds(store: Store, question: string, opts: AskOptions): Promise<SymbolRow[]> {
+function selectSeeds(store: Store, question: string, vector: Float32Array | undefined, opts: AskOptions): SymbolRow[] {
   const seeds = new Map<string, SymbolRow>();
   const add = (s: SymbolRow) => {
     if (seeds.size < MAX_SEEDS) seeds.set(s.id, s);
@@ -79,13 +86,41 @@ async function selectSeeds(store: Store, question: string, opts: AskOptions): Pr
       if (s.kind !== 'module' && (!opts.embedding || s.name === term)) add(s);
     }
   }
-  if (opts.embedding && seeds.size < MAX_SEEDS) {
-    for (const s of await semanticSearch(store, opts.embedding, question, { limit: MAX_SEEDS, repo: opts.repo })) {
-      add(s);
-    }
+  if (vector && seeds.size < MAX_SEEDS) {
+    for (const s of nearestSymbols(store, vector, { limit: MAX_SEEDS, repo: opts.repo, chunks: opts.chunks })) add(s);
   }
   return [...seeds.values()];
 }
+
+/**
+ * What stands in for a symbol too big to pass whole: its signature card, plus
+ * the pieces of its body that match the question. A piece whose lines changed
+ * since `embed` is skipped rather than shown under the wrong name.
+ */
+function reducer(store: Store, roots: RootResolver, vector: Float32Array | undefined, opts: AskOptions) {
+  const matched = new Map<string, SymbolChunk[]>();
+  if (vector && opts.chunks !== false) {
+    for (const c of store.nearestChunks(vector, opts.repo).slice(0, MATCHED_CHUNKS)) {
+      const list = matched.get(c.symbolId) ?? [];
+      if (list.length < EXCERPTS_PER_SYMBOL) matched.set(c.symbolId, [...list, c]);
+    }
+  }
+  return (sym: SymbolRow, room: number): string => {
+    const card = signatureCard(sym);
+    const chunks = matched.get(sym.id);
+    if (!chunks) return card;
+    const lines = readSource(roots, sym).split('\n');
+    const excerpts = [...chunks]
+      .sort((a, b) => a.from - b.from)
+      .map((c) => ({ c, text: lines.slice(c.from, c.to).join('\n') }))
+      .filter(({ c, text }) => chunkHash(text) === c.hash)
+      .map(({ c, text }) => `… ${EXCERPT_MARK} ${sym.spanStart + c.from}-${sym.spanStart + c.to - 1} 行 …\n${text}`);
+    const withExcerpts = [card, ...excerpts].join('\n');
+    return withExcerpts.length <= room ? withExcerpts : card;
+  };
+}
+
+const EXCERPT_MARK = '本体の抜粋:';
 
 /** Everything up to the model call; null when the question matches no symbol. */
 export async function buildAskContext(
@@ -95,7 +130,14 @@ export async function buildAskContext(
   opts: AskOptions = {}
 ): Promise<AskContext | null> {
   const budget = opts.budget ?? DEFAULT_ASK_BUDGET;
-  const symbols = await selectSeeds(store, question, opts);
+  let vector: Float32Array | undefined;
+  if (opts.embedding) {
+    const { model, docPrefix, queryPrefix } = opts.embedding;
+    store.assertEmbeddingSpace(JSON.stringify([model, docPrefix]));
+    [vector] = await opts.embedding.embed([queryPrefix + question]);
+  }
+  const symbols = selectSeeds(store, question, vector, opts);
+  const reducedText = reducer(store, roots, vector, opts);
   const seeds: Seed[] = symbols.map((symbol) => ({ symbol, via: 'span-overlap' as const }));
   const pack = expandContext(store, roots, seeds, {
     hops: 1,
@@ -106,7 +148,7 @@ export async function buildAskContext(
     exclude: symbols.some(isTest) ? undefined : isTest,
     demote: {
       fraction: opts.oversizedFraction ?? DEFAULT_OVERSIZED_FRACTION,
-      reducedText: signatureCard,
+      reducedText,
     },
   });
 
@@ -119,15 +161,26 @@ export async function buildAskContext(
       allowance -= item.chars;
       return item;
     }
-    return { ...item, text: signatureCard(symbols[i]), reduced: true };
+    return { ...item, text: reducedText(symbols[i], Infinity), reduced: true };
   });
 
   const cited: Cited[] = [];
   const sections: string[] = [];
   for (const item of [...seedItems, ...pack.items]) {
     if (!item.text) continue;
-    cited.push({ name: item.name, file: item.file, span: item.span, ...(item.reduced ? { reduced: true } : {}) });
-    const label = item.reduced ? ' (シグネチャのみ — 全文は予算超過で省略)' : '';
+    const excerpt = item.reduced && item.text.includes(EXCERPT_MARK);
+    cited.push({
+      name: item.name,
+      file: item.file,
+      span: item.span,
+      ...(item.reduced ? { reduced: true } : {}),
+      ...(excerpt ? { excerpt: true } : {}),
+    });
+    const label = !item.reduced
+      ? ''
+      : excerpt
+        ? ' (抜粋 — 全文は予算超過で省略)'
+        : ' (シグネチャのみ — 全文は予算超過で省略)';
     sections.push(`### ${item.name} — ${item.file}:${item.span[0]}-${item.span[1]}${label}\n\`\`\`\n${item.text}\n\`\`\``);
   }
 
@@ -160,6 +213,7 @@ export async function buildAskContext(
         'あなたはコードベースの司書である。与えられたコード文脈だけを根拠に、簡潔な日本語で質問に答える。' +
         '文脈に無いことは推測せず「文脈に無い」と言う。根拠にしたシンボル名を文中で挙げる。' +
         '「(シグネチャのみ)」と付いた文脈は本体ではなく宣言だけなので、実装の断定には使わない。' +
+        '「(抜粋)」と付いた文脈は本体の一部だけなので、書かれていない部分を断定しない。' +
         (docs.length > 0
           ? '文書は意図や理由の根拠、コードは現在の動作の根拠として使う。両者が食い違うときはその旨を述べる。' +
             '「過去の記録」と付いた文書は、現在も有効とは限らない。'
@@ -238,7 +292,7 @@ export async function evalDocs(
   opts: { repo?: string } = {}
 ) {
   const squash = (t: string) => t.replace(/\s+/g, '');
-  const modes = ['code', 'code+docs'] as const;
+  const modes = ['code', 'code+docs', 'code+docs, no chunks'] as const;
   const results: { id: string; namesCode: boolean; found: Record<string, boolean>; chars: Record<string, number> }[] = [];
   for (const c of cases) {
     if (!c.question || !c.evidence?.length) throw new Error(`docs case ${c.id}: need question and evidence[]`);
@@ -248,7 +302,8 @@ export async function evalDocs(
       const ctx = await buildAskContext(store, roots, c.question, {
         embedding,
         repo: opts.repo,
-        docs: mode === 'code+docs',
+        docs: mode !== 'code',
+        chunks: mode !== 'code+docs, no chunks',
       });
       // the excerpts only: the question itself must not count as evidence
       const text = squash(ctx?.body ?? '');

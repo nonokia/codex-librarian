@@ -1,0 +1,159 @@
+{
+  "description": "外部リポジトリ Fission-AI/OpenSpec@cbd4eddfba9997ad58bdc51c69b3f1d39013a239 の長い関数・クラスの本体に答えがある質問。evidence が文脈に入れば正解。長い本体の分割の実装より前に、コードを読んで作成。",
+  "cases": [
+    {
+      "id": "lo-001",
+      "question": "既存のスキーマを自分自身の名前で複製しようとするとどうなる?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "src/commands/schema.ts",
+          "contains": "Reject a self-fork"
+        }
+      ]
+    },
+    {
+      "id": "lo-002",
+      "question": "スキーマの複製で上書きするとき、途中で失敗しても元のものが壊れないようにどうしている?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "src/commands/schema.ts",
+          "contains": "Stage the complete fork in a temporary sibling directory first"
+        }
+      ]
+    },
+    {
+      "id": "lo-003",
+      "question": "名前を変えた要求を同じ差分で変更もした場合、比較元はどの名前で探す?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "src/commands/change.ts",
+          "contains": "A requirement renamed and modified in the same delta"
+        }
+      ]
+    },
+    {
+      "id": "lo-004",
+      "question": "ストアが上流より遅れているとき、何と比べて判定している?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "src/core/relationship-health.ts",
+          "contains": "compares against the local upstream ref"
+        }
+      ]
+    },
+    {
+      "id": "lo-005",
+      "question": "参照先の仕様一覧が大きすぎるとき、どこまで残す?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "src/core/references.ts",
+          "contains": "keep the longest spec-list prefix"
+        }
+      ]
+    },
+    {
+      "id": "lo-006",
+      "question": "絞り込みの入力欄に記号を打つと、どうやって文字として受け取る?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "src/prompts/searchable-multi-select.ts",
+          "contains": "readline reports punctuation"
+        }
+      ]
+    },
+    {
+      "id": "lo-007",
+      "question": "アーカイブの対象に、入れ子の変更を含むフォルダを指定するとどうなる?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "src/core/archive.ts",
+          "contains": "Archiving a namespace folder moves an active, unfinished change"
+        }
+      ]
+    },
+    {
+      "id": "lo-008",
+      "question": "statusCommand で、変更が 1 つも無いときはエラーになる?",
+      "namesCode": true,
+      "evidence": [
+        {
+          "file": "src/commands/workflow/status.ts",
+          "contains": "is a valid state, not an error"
+        }
+      ]
+    },
+    {
+      "id": "lo-009",
+      "question": "generateApplyInstructions は、進み具合をどのチェックボックスから計算する?",
+      "namesCode": true,
+      "evidence": [
+        {
+          "file": "src/commands/workflow/instructions.ts",
+          "contains": "Calculate progress over every checkbox in the file"
+        }
+      ]
+    },
+    {
+      "id": "lo-010",
+      "question": "buildUpdatedSpec は、対になっていない FROM と TO の行があるとどうする?",
+      "namesCode": true,
+      "evidence": [
+        {
+          "file": "src/core/specs-apply.ts",
+          "contains": "A FROM:/TO: line that never formed a pair means"
+        }
+      ]
+    },
+    {
+      "id": "lo-011",
+      "question": "restoreSpecSnapshots は、巻き戻しの間に別の変更が入っていたらどうする?",
+      "namesCode": true,
+      "evidence": [
+        {
+          "file": "src/core/archive.ts",
+          "contains": "only restore when current content matches"
+        }
+      ]
+    },
+    {
+      "id": "lo-012",
+      "question": "setupPreparedStore は、最初のコミットの後で失敗したらファイルを消す?",
+      "namesCode": true,
+      "evidence": [
+        {
+          "file": "src/core/store/operations.ts",
+          "contains": "deleting them would orphan the commit"
+        }
+      ]
+    },
+    {
+      "id": "lo-013",
+      "question": "copyThenRemoveDirectory は、元の削除に途中で失敗したらコピー先をどうする?",
+      "namesCode": true,
+      "evidence": [
+        {
+          "file": "src/core/archive.ts",
+          "contains": "so never erase it while trying"
+        }
+      ]
+    },
+    {
+      "id": "lo-014",
+      "question": "installSharedSkills で、1 つのツールだけ共有フォルダを残さないのはなぜ?",
+      "namesCode": true,
+      "evidence": [
+        {
+          "file": "src/core/shared/shared-skill-install.ts",
+          "contains": "would leave excluded workflows visible"
+        }
+      ]
+    }
+  ]
+}

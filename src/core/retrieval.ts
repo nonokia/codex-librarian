@@ -47,7 +47,7 @@ function rootOf(roots: RootResolver, repo: string): string | null {
   return typeof roots === 'function' ? roots(repo) : roots;
 }
 
-function readSource(roots: RootResolver, s: SymbolRow): string {
+export function readSource(roots: RootResolver, s: SymbolRow): string {
   const root = rootOf(roots, s.repo);
   if (root === null) return '';
   try {
@@ -89,7 +89,8 @@ export interface ContextItem {
  */
 export interface Demote {
   fraction: number;
-  reducedText: (sym: SymbolRow) => string;
+  /** `room`: characters left; a longer text is not packed */
+  reducedText: (sym: SymbolRow, room: number) => string;
 }
 
 export interface ContextPack {
@@ -294,7 +295,7 @@ export function expandContext(
       // Full source is missing or too costly: pack the reduced card if it both
       // fits and actually saves space; otherwise take the full text if it still
       // fits at all; only truly elide when nothing fits (#41).
-      const card = demote.reducedText(c.symbol);
+      const card = demote.reducedText(c.symbol, remaining);
       if (card.length > 0 && card.length < cost && card.length <= remaining) {
         pack(card.length, card);
       } else if (cost <= remaining) {

@@ -41,4 +41,5 @@
 | `cross-repo.json` | `eval/fixtures/cross-repo`(2 repos) | 両 repo を `index` した後に **`librarian link`**。link 前は 6/14(repo 内近傍のみ)、link 後は 14/14 — その差が #27 の測定対象そのもの(`docs/cross-repo-baseline.md`) |
 | `search-self.json` | この repo の `src/` + `web/` | `index` + **`librarian embed`**。形式が異なり(`query` と、いずれか 1 つ当たれば正解の `expected`)、`librarian eval-search` で採点する(`docs/semantic-baseline.md`) |
 | `docs-self.json` / `docs-openspec.json` | この repo / 外部リポジトリ Fission-AI/OpenSpec(コミットは description に記載)の文書 | `index` + **`librarian docs`** + **`librarian embed`**。`question` と根拠の文 `evidence`(いずれか 1 つ)を持ち、`librarian eval-docs` で採点する(`docs/docs-search-baseline.md`)。`eval-reasons` では「理由の記録がある質問」として使う |
+| `long-self.json` / `long-openspec.json` | 同じ 2 リポジトリで、長い関数の本体に答えがある質問 | 上と同じ索引。`librarian eval-docs` で採点する(`docs/long-body-baseline.md`) |
 | `unrecorded-self.json` / `unrecorded-openspec.json` | 同じ 2 リポジトリで、理由がどこにも書かれていない質問 | 上と同じ + LLM の設定。`librarian eval-reasons` で採点する(`docs/unrecorded-baseline.md`)。理由を文書に書き足したら、その質問は外す |

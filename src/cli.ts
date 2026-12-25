@@ -186,7 +186,8 @@ Usage:
                                               embedded and EMBEDDING_* is set
   librarian eval-search <golden.json>         hit@k / MRR of \`search\`
   librarian eval-docs <golden.json>           Did the answering passage reach the
-                                              \`ask\` context, without/with docs
+                                              \`ask\` context: without docs, with
+                                              docs, and without code pieces
   librarian eval-reasons <golden.json> [--model M]
                                               Does \`ask\` say so when no reason is
                                               on record? Calls the LLM per case

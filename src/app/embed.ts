@@ -11,9 +11,10 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { resolveEmbeddingProvider, type EmbeddingProvider } from '../llm/embedding.js';
+import { splitBody } from '../core/chunk.js';
 import { isTest } from '../core/contextpack.js';
 import type { ExpectedEntry } from './eval.js';
-import type { ScoredSymbol, Store, SymbolRow } from '../store/store.js';
+import type { ScoredSymbol, Store, SymbolChunk, SymbolRow } from '../store/store.js';
 
 /** Per-symbol text cap: embedding models have short windows (often 2k tokens). */
 const MAX_CHARS = 3000;
@@ -28,11 +29,15 @@ export interface EmbedReport {
   unreadable: number;
 }
 
+const title = (s: SymbolRow) => [`${s.kind} ${s.container ? `${s.container}.` : ''}${s.name}`, s.file];
+
 function documentText(s: SymbolRow, lines: string[]): string {
-  const head = [`${s.kind} ${s.container ? `${s.container}.` : ''}${s.name}`, s.file];
+  const head = title(s);
   if (s.doc) head.push(s.doc);
   return `${head.join('\n')}\n${lines.slice(s.spanStart - 1, s.spanEnd).join('\n')}`.slice(0, MAX_CHARS);
 }
+
+export const chunkHash = (text: string) => createHash('sha256').update(text).digest('hex');
 
 export async function embedIndex(
   store: Store,
@@ -50,6 +55,7 @@ export async function embedIndex(
   };
   const known = store.embeddingHashes();
   const pending: { id: string; hash: string; text: string }[] = [];
+  const chunks: SymbolChunk[] = [];
   const queue = (id: string, body: string) => {
     const text = provider.docPrefix + body;
     const hash = createHash('sha256').update(text).digest('hex');
@@ -72,11 +78,23 @@ export async function embedIndex(
       report.unreadable += symbols.length;
       continue;
     }
-    for (const s of symbols) queue(s.id, documentText(s, lines));
+    for (const s of symbols) {
+      queue(s.id, documentText(s, lines));
+      // a class or module is already divided: into its members
+      if (s.kind === 'class' || s.kind === 'module' || isTest(s)) continue;
+      for (const c of splitBody(lines.slice(s.spanStart - 1, s.spanEnd).join('\n'))) {
+        const id = `chunk:${s.id}:${c.from}`;
+        chunks.push({ id, symbolId: s.id, from: c.from, to: c.to, hash: chunkHash(c.text) });
+        queue(id, `${title(s).join('\n')}\n${c.text}`);
+      }
+    }
   }
   for (const d of store.listSections(opts.repo)) {
     queue(d.id, `${d.file}\n${d.heading}\n${d.text}`.slice(0, MAX_CHARS));
   }
+
+  store.replaceChunks(chunks, opts.repo);
+  report.pruned += store.pruneEmbeddings();
 
   // each batch commits on its own, so an interrupted run resumes where it stopped
   for (let i = 0; i < pending.length; i += BATCH) {
@@ -105,11 +123,32 @@ export async function semanticSearch(
 ): Promise<ScoredSymbol[]> {
   store.assertEmbeddingSpace(JSON.stringify([provider.model, provider.docPrefix]));
   const [vector] = await provider.embed([provider.queryPrefix + query]);
-  return store.nearestToVector(vector, {
-    limit: opts.limit ?? 10,
-    repo: opts.repo,
-    exclude: opts.tests ? undefined : isTest,
-  });
+  return nearestSymbols(store, vector, opts);
+}
+
+/** A symbol is as near as the nearest of its whole and its pieces. */
+export function nearestSymbols(
+  store: Store,
+  vector: Float32Array,
+  opts: { limit?: number; repo?: string; tests?: boolean; chunks?: boolean } = {}
+): ScoredSymbol[] {
+  const limit = opts.limit ?? 10;
+  const exclude = opts.tests ? undefined : isTest;
+  const best = new Map<string, ScoredSymbol>();
+  for (const s of store.nearestToVector(vector, { limit, repo: opts.repo, exclude })) best.set(s.id, s);
+  if (opts.chunks !== false) {
+    let parents = 0;
+    const seen = new Set<string>();
+    for (const c of store.nearestChunks(vector, opts.repo)) {
+      if (seen.has(c.symbolId)) continue;
+      seen.add(c.symbolId);
+      const s = store.symbolById(c.symbolId);
+      if (!s || exclude?.(s)) continue;
+      if (c.similarity > (best.get(s.id)?.similarity ?? -1)) best.set(s.id, { ...s, similarity: c.similarity });
+      if (++parents >= limit) break;
+    }
+  }
+  return [...best.values()].sort((a, b) => b.similarity - a.similarity || (a.id < b.id ? -1 : 1)).slice(0, limit);
 }
 
 export interface SearchCase {

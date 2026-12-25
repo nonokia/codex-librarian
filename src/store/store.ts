@@ -70,6 +70,16 @@ export interface NearestOptions {
   exclude?: (s: SymbolRow) => boolean;
 }
 
+export interface SymbolChunk {
+  id: string;
+  symbolId: string;
+  /** 0-based line offsets from the symbol's first line; `to` is exclusive */
+  from: number;
+  to: number;
+  /** of the piece's text when it was embedded; tells a stale piece from a live one */
+  hash: string;
+}
+
 export interface RepoRow {
   name: string;
   root: string;
@@ -236,6 +246,18 @@ CREATE TABLE IF NOT EXISTS embeddings (
 ) WITHOUT ROWID;
 `;
 
+/** Pieces of long symbols. Offsets are relative, so a symbol that only moved keeps its pieces. */
+const CHUNKS_SCHEMA = `
+CREATE TABLE IF NOT EXISTS symbol_chunks (
+  id        TEXT PRIMARY KEY,
+  symbol_id TEXT NOT NULL REFERENCES symbols(id) ON DELETE CASCADE,
+  line_from INTEGER NOT NULL,
+  line_to   INTEGER NOT NULL,
+  hash      TEXT NOT NULL
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS symbol_chunks_symbol ON symbol_chunks(symbol_id);
+`;
+
 /** Documents (ADR-12), kept apart from symbols/edges so code retrieval never sees them. */
 const DOCS_SCHEMA = `
 CREATE TABLE IF NOT EXISTS doc_sections (
@@ -369,8 +391,59 @@ export class Store {
 
   /** Drop vectors whose symbol or document section no longer exists; returns how many. */
   pruneEmbeddings(): number {
-    const live = `SELECT id FROM symbols${this.hasTable('doc_sections') ? ' UNION ALL SELECT id FROM doc_sections' : ''}`;
+    const live = ['symbols', 'doc_sections', 'symbol_chunks']
+      .filter((t) => this.hasTable(t))
+      .map((t) => `SELECT id FROM ${t}`)
+      .join(' UNION ALL ');
     return Number(this.db.prepare(`DELETE FROM embeddings WHERE symbol_id NOT IN (${live})`).run().changes);
+  }
+
+  // ---- pieces of long symbols ----
+
+  /** Replaces the pieces of every symbol of `repo` (or of all repos). */
+  replaceChunks(chunks: SymbolChunk[], repo?: string): void {
+    this.db.exec(CHUNKS_SCHEMA);
+    const ins = this.db.prepare('INSERT INTO symbol_chunks VALUES(?, ?, ?, ?, ?)');
+    this.db.exec('BEGIN');
+    try {
+      this.db
+        .prepare('DELETE FROM symbol_chunks WHERE symbol_id IN (SELECT id FROM symbols WHERE (?1 IS NULL OR repo = ?1))')
+        .run(repo ?? null);
+      for (const c of chunks) ins.run(c.id, c.symbolId, c.from, c.to, c.hash);
+      this.db.exec('COMMIT');
+    } catch (err) {
+      this.db.exec('ROLLBACK');
+      throw err;
+    }
+  }
+
+  /** Every embedded piece, closest first. */
+  nearestChunks(vector: Float32Array, repo?: string): (SymbolChunk & { similarity: number })[] {
+    if (!this.hasTable('symbol_chunks') || !this.hasEmbeddings()) return [];
+    this.loadVec();
+    const rows = this.db
+      .prepare(
+        `SELECT c.*, vec_distance_cosine(e.vector, ?1) AS distance
+         FROM symbol_chunks c JOIN embeddings e ON e.symbol_id = c.id JOIN symbols s ON s.id = c.symbol_id
+         WHERE (?2 IS NULL OR s.repo = ?2)
+         ORDER BY distance, c.id`
+      )
+      .all(vectorBlob(vector), repo ?? null) as {
+      id: string;
+      symbol_id: string;
+      line_from: number;
+      line_to: number;
+      hash: string;
+      distance: number;
+    }[];
+    return rows.map((r) => ({
+      id: r.id,
+      symbolId: r.symbol_id,
+      from: r.line_from,
+      to: r.line_to,
+      hash: r.hash,
+      similarity: 1 - r.distance,
+    }));
   }
 
   // ---- documents (ADR-12) ----

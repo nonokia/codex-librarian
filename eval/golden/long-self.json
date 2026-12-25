@@ -1,0 +1,159 @@
+{
+  "description": "この repo の長い関数・クラスの本体に答えがある質問。evidence が文脈に入れば正解。長い本体の分割の実装より前に、コードを読んで作成。",
+  "cases": [
+    {
+      "id": "ls-001",
+      "question": "埋め込みモデルを変えて embed を実行すると何が起きる?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "src/store/store.ts",
+          "contains": "this.db.exec('DELETE FROM embeddings');"
+        }
+      ]
+    },
+    {
+      "id": "ls-002",
+      "question": "埋め込みの生成が途中で中断されたら、次はどこから再開する?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "src/app/embed.ts",
+          "contains": "each batch commits on its own, so an interrupted run resumes where it stopped"
+        }
+      ]
+    },
+    {
+      "id": "ls-003",
+      "question": "リポジトリ間の import を結ぶとき、相手側に同じ名前の宣言が複数あったらどうなる?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "src/app/link.ts",
+          "contains": "candidates.length > 1"
+        }
+      ]
+    },
+    {
+      "id": "ls-004",
+      "question": "リポジトリ間の import を結ぶとき、宣言していないパッケージへの import はどう扱われる?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "src/app/link.ts",
+          "contains": "undeclared package: left exactly as extracted"
+        }
+      ]
+    },
+    {
+      "id": "ls-005",
+      "question": "link で、宣言に書いたリポジトリが索引に無いとどうなる?",
+      "namesCode": true,
+      "evidence": [
+        {
+          "file": "src/app/link.ts",
+          "contains": "if (!repos.has(p.repo))"
+        }
+      ]
+    },
+    {
+      "id": "ls-006",
+      "question": "indexRepo は、何も変わっていないときに db を書き換える?",
+      "namesCode": true,
+      "evidence": [
+        {
+          "file": "src/app/index.ts",
+          "contains": "no-op reindex must not touch the db at all"
+        }
+      ]
+    },
+    {
+      "id": "ls-007",
+      "question": "importScip は、ネイティブの抽出器が担当する拡張子のファイルをどう扱う?",
+      "namesCode": true,
+      "evidence": [
+        {
+          "file": "src/app/index.ts",
+          "contains": "skippedNativeFiles = raw.length - kept.length"
+        }
+      ]
+    },
+    {
+      "id": "ls-008",
+      "question": "外部の .scip を取り込むとき、エッジの補助ファイルが無い場合はどうなる?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "src/app/index.ts",
+          "contains": "degraded = true"
+        }
+      ]
+    },
+    {
+      "id": "ls-009",
+      "question": "プラグインが、対応していない新しい版のプロトコルを名乗ったらどうなる?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "src/extractors/subprocess.ts",
+          "contains": "caps.protocolVersion > PROTOCOL_VERSION"
+        }
+      ]
+    },
+    {
+      "id": "ls-010",
+      "question": "TypeScript の解析で、同じ名前のテストが 1 つのファイルに複数あるとどう区別する?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "src/extractors/ts.ts",
+          "contains": "name = `${tb.name}#${n}`"
+        }
+      ]
+    },
+    {
+      "id": "ls-011",
+      "question": "JSX でコンポーネントを描画する箇所は、グラフ上でどの種類のエッジになる?",
+      "namesCode": false,
+      "evidence": [
+        {
+          "file": "src/extractors/ts.ts",
+          "contains": "Rendering a component is the JSX analogue of a call"
+        }
+      ]
+    },
+    {
+      "id": "ls-012",
+      "question": "expandContext で、得点が同じ候補はどういう順に詰められる?",
+      "namesCode": true,
+      "evidence": [
+        {
+          "file": "src/core/retrieval.ts",
+          "contains": "Ties break by cost asc"
+        }
+      ]
+    },
+    {
+      "id": "ls-013",
+      "question": "learn の holdout を有効にすると、ケースはどう分けられる?",
+      "namesCode": true,
+      "evidence": [
+        {
+          "file": "src/app/loop.ts",
+          "contains": "group.filter((_, i) => i % 2 === 1)"
+        }
+      ]
+    },
+    {
+      "id": "ls-014",
+      "question": "scipPlusToExtractionResults は、存在しないシンボルを指すエッジがあるとどうする?",
+      "namesCode": true,
+      "evidence": [
+        {
+          "file": "src/protocol/scip-ingest.ts",
+          "contains": "edge references unknown symbol"
+        }
+      ]
+    }
+  ]
+}

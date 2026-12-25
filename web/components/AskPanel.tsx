@@ -8,6 +8,8 @@ interface Cited {
   span: [number, number];
   /** passed to the model as a signature card, not full source (#41) */
   reduced?: boolean;
+  /** the signature plus the matching parts of the body */
+  excerpt?: boolean;
   doc?: boolean;
 }
 
@@ -91,7 +93,7 @@ export default function AskPanel() {
                       )}
                       {c.reduced && (
                         <span className="muted" style={{ fontSize: 11, marginLeft: 6 }}>
-                          (シグネチャのみ)
+                          {c.excerpt ? '(抜粋)' : '(シグネチャのみ)'}
                         </span>
                       )}
                     </td>

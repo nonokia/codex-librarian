@@ -34,7 +34,7 @@ store/  ←──── core/ ───────────┤
   明示宣言を入力に unresolved エッジを再解決、ADR-8)、`review.ts`(LLM レビュー生成 —
   プロバイダは `llm/` の registry が解決、ADR-10)、
   `embed.ts`(埋め込みの生成と自然文検索、ADR-11 — 接続は `llm/embedding.ts`)、
-  `docs.ts`(Markdown 文書の取り込みと選択、ADR-12 — 分割は `core/markdown.ts`)、
+  `docs.ts`(Markdown 文書の取り込みと選択、ADR-12 — 分割は `core/markdown.ts`。長いコードの分割は `core/chunk.ts`)、
   `eval.ts`(ADR-4 評価ハーネス)、`loop.ts`(自己改善ループ)。
 - **cli.ts** — エントリポイント(`dist/cli.js` は不変)。
 
