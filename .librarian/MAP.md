@@ -6,10 +6,10 @@
 
 ## Stats
 
-- files: 88
-- symbols: 907
-- edges: 5123 (unresolved: 2859)
-- symbols by kind: class=16, function=256, interface=92, method=79, module=88, testblock=205, typealias=16, variable=155
+- files: 90
+- symbols: 931
+- edges: 5226 (unresolved: 2914)
+- symbols by kind: class=16, function=268, interface=92, method=79, module=90, testblock=212, typealias=16, variable=158
 
 ## Files
 
@@ -20,25 +20,38 @@
 - variable DEFAULT_OVERSIZED_FRACTION L24-24
 - variable MATCHED_CHUNKS L26-26
 - variable EXCERPTS_PER_SYMBOL L27-27
-- interface Cited L29-39
-- interface AskContext L41-48
-- interface AskOptions L50-61
-- variable DOC_LABEL L63-63
-- function signatureCard L70-75 `(sym: Pick<SymbolRow, 'kind' | 'name' | 'container' | 'signature' | 'doc'>): string`
-- function selectSeeds L77-93 `(store: Store, question: string, vector: Float32Array | undefined, opts: AskOptions): SymbolRow[]`
-- function reducer L100-121 `(store: Store, roots: RootResolver, vector: Float32Array | undefined, opts: AskOptions)`
-- variable EXCERPT_MARK L123-123
-- function buildAskContext L126-227 `(store: Store, roots: RootResolver, question: string, opts: AskOptions = {}): Promise<AskContext | null>`
-- variable NO_REASON L230-230
-- function withQuestion L233-233 `(body: string, ask: string)`
-- function asksReason L235-235 `(question: string)`
-- variable REASON_CHECK L237-241
-- function statesReason L249-258 `(reply: string): boolean`
-- function answer L260-275 `(context: AskContext, provider: LlmProvider): Promise<string>`
-- interface DocsCase L277-284
-- function evalDocs L287-329 `(store: Store, roots: RootResolver, embedding: EmbeddingProvider, cases: DocsCase[], opts: { repo?: string } = {})`
-- typealias ReasonCase L331-335
-- function evalReasons L342-384 `(store: Store, roots: RootResolver, embedding: EmbeddingProvider, provider: LlmProvider, cases: ReasonCase[], opts: { repo?: string } = {})`
+- interface Cited L29-41
+- interface AskContext L43-52
+- interface AskOptions L54-65
+- variable DOC_LABEL L67-67
+- function signatureCard L74-79 `(sym: Pick<SymbolRow, 'kind' | 'name' | 'container' | 'signature' | 'doc'>): string`
+- function selectSeeds L81-97 `(store: Store, question: string, vector: Float32Array | undefined, opts: AskOptions): SymbolRow[]`
+- function reducer L104-125 `(store: Store, roots: RootResolver, vector: Float32Array | undefined, opts: AskOptions)`
+- variable EXCERPT_MARK L127-127
+- function buildAskContext L130-235 `(store: Store, roots: RootResolver, question: string, opts: AskOptions = {}): Promise<AskContext | null>`
+- variable NO_REASON L238-238
+- function withQuestion L241-241 `(body: string, ask: string)`
+- function asksReason L243-243 `(question: string)`
+- variable REASON_CHECK L245-249
+- function statesReason L257-266 `(reply: string): boolean`
+- function answer L268-283 `(context: AskContext, provider: LlmProvider): Promise<string>`
+- interface DocsCase L285-292
+- function evalDocs L295-337 `(store: Store, roots: RootResolver, embedding: EmbeddingProvider, cases: DocsCase[], opts: { repo?: string } = {})`
+- typealias ReasonCase L339-343
+- function evalReasons L350-392 `(store: Store, roots: RootResolver, embedding: EmbeddingProvider, provider: LlmProvider, cases: ReasonCase[], opts: { repo?: string } = {})`
+
+### src/app/citations.ts
+
+- variable WORD L10-10
+- function escape L11-11 `(s: string)`
+- function plain L13-13 `(s: string)`
+- variable MIN_HEADING L15-15
+- variable MIN_QUOTE L17-17
+- function named L20-26 `(name: string, prose: string): number`
+- function located L32-44 `(c: Cited, text: string): number`
+- function heading L50-59 `(c: Cited, text: string): number`
+- function quoted L62-69 `(text: string, answer: string, question: string, min = MIN_QUOTE): number`
+- function markNamed L72-97 `(answer: string, context: Pick<AskContext, 'question' | 'cited' | 'docText'>): Cited[]`
 
 ### src/app/docs.ts
 
@@ -152,16 +165,16 @@
 
 ### src/cli.ts
 
-- interface Flags L26-62
-- function parseArgs L64-117 `(argv: string[]): { command: string; positional: string[]; flags: Flags }`
-- function defaultDb L119-122 `(repoRoot?: string): string`
-- function emit L124-126 `(value: unknown, pretty: boolean): void`
-- function fail L128-131 `(message: string): never`
-- variable HELP L133-218
-- function openStore L220-224 `(flags: Flags): Store`
-- function compactSymbol L226-236 `(s: SymbolRow)`
-- function rootResolver L242-250 `(store: Store, flags: Flags): (repo: string) => string | null`
-- function main L252-663 `(): void`
+- interface Flags L27-63
+- function parseArgs L65-118 `(argv: string[]): { command: string; positional: string[]; flags: Flags }`
+- function defaultDb L120-123 `(repoRoot?: string): string`
+- function emit L125-127 `(value: unknown, pretty: boolean): void`
+- function fail L129-132 `(message: string): never`
+- variable HELP L134-219
+- function openStore L221-225 `(flags: Flags): Store`
+- function compactSymbol L227-237 `(s: SymbolRow)`
+- function rootResolver L243-251 `(store: Store, flags: Flags): (repo: string) => string | null`
+- function main L253-669 `(): void`
 
 ### src/core/chunk.ts
 
@@ -602,6 +615,20 @@
 - testblock test(a detail deep in a long function finds the function, and is shown as an excerpt) L58-72
 - testblock test(re-embedding an unchanged tree does nothing, and pieces of removed code are pruned) L74-86
 - testblock test(a piece whose lines changed after embed is not shown) L88-94
+
+### src/test/citations.test.ts
+
+- function code L7-7 `(name: string, file = 'src/a.ts', span: [number, number] = [1, 9])`
+- function doc L8-8 `(name: string, file: string, span: [number, number] = [1, 9])`
+- function context L9-9 `(cited: Cited[], docText = new Map<Cited, string>(), question = '')`
+- function names L10-10 `(answer: string, cited: Cited[])`
+- testblock test(named symbols come first in order of mention, and nothing is dropped) L12-17
+- testblock test(names match whole, and ordinary words only as code) L19-23
+- testblock test(a method is found bare or through an instance, not through another class) L25-29
+- testblock test(names inside quoted code do not count) L31-34
+- testblock test(a location counts when it lies mostly in the passage) L36-42
+- testblock test(documents are named by path or heading, at the depth the answer gives) L44-52
+- testblock test(a document is found by words copied from it, unless the question had them) L54-62
 
 ### src/test/collapsed-graph.test.ts
 
@@ -1070,9 +1097,10 @@
 
 ### web/components/AskPanel.tsx
 
-- interface Cited L5-14
-- function AskPanel L16-110 `()`
-- function AskPanel.ask L23-49 `()`
+- interface Cited L5-16
+- function CitedTable L18-43 `({ items }: { items: Cited[] })`
+- function AskPanel L45-137 `()`
+- function AskPanel.ask L52-78 `()`
 
 ### web/components/EvalChart.tsx
 
@@ -1169,6 +1197,7 @@
 - src/app/ask.ts → src/llm/embedding.ts
 - src/app/ask.ts → src/llm/provider.ts
 - src/app/ask.ts → src/store/store.ts
+- src/app/citations.ts → src/app/ask.ts
 - src/app/docs.ts → src/app/index.ts
 - src/app/docs.ts → src/core/markdown.ts
 - src/app/docs.ts → src/store/store.ts
@@ -1207,6 +1236,7 @@
 - src/app/review.ts → src/llm/provider.ts
 - src/app/review.ts → src/llm/registry.ts
 - src/cli.ts → src/app/ask.ts
+- src/cli.ts → src/app/citations.ts
 - src/cli.ts → src/app/docs.ts
 - src/cli.ts → src/app/embed.ts
 - src/cli.ts → src/app/eval.ts
@@ -1275,6 +1305,8 @@
 - src/test/chunk.test.ts → src/core/chunk.ts
 - src/test/chunk.test.ts → src/llm/embedding.ts
 - src/test/chunk.test.ts → src/store/store.ts
+- src/test/citations.test.ts → src/app/ask.ts
+- src/test/citations.test.ts → src/app/citations.ts
 - src/test/collapsed-graph.test.ts → src/app/index.ts
 - src/test/collapsed-graph.test.ts → src/store/store.ts
 - src/test/contextpack.test.ts → src/app/index.ts
@@ -1503,6 +1535,25 @@
 - src/app/ask.ts selectSeeds —references→ src/store/store.ts SymbolRow
 - src/app/ask.ts selectSeeds —calls→ src/store/store.ts Store.findSymbols
 - src/app/ask.ts signatureCard —references→ src/store/store.ts SymbolRow
+- src/app/citations.ts heading —references→ src/app/ask.ts Cited
+- src/app/citations.ts heading —references→ src/app/citations.ts MIN_HEADING
+- src/app/citations.ts heading —calls→ src/app/citations.ts escape
+- src/app/citations.ts heading —calls→ src/app/citations.ts plain
+- src/app/citations.ts heading —references→ src/app/citations.ts plain
+- src/app/citations.ts located —references→ src/app/ask.ts Cited
+- src/app/citations.ts located —calls→ src/app/citations.ts escape
+- src/app/citations.ts markNamed —references→ src/app/ask.ts AskContext
+- src/app/citations.ts markNamed —references→ src/app/ask.ts Cited
+- src/app/citations.ts markNamed —references→ src/app/citations.ts WORD
+- src/app/citations.ts markNamed —calls→ src/app/citations.ts escape
+- src/app/citations.ts markNamed —calls→ src/app/citations.ts heading
+- src/app/citations.ts markNamed —calls→ src/app/citations.ts located
+- src/app/citations.ts markNamed —calls→ src/app/citations.ts named
+- src/app/citations.ts markNamed —calls→ src/app/citations.ts quoted
+- src/app/citations.ts named —references→ src/app/citations.ts WORD
+- src/app/citations.ts named —calls→ src/app/citations.ts escape
+- src/app/citations.ts quoted —references→ src/app/citations.ts MIN_QUOTE
+- src/app/citations.ts quoted —references→ src/app/citations.ts plain
 - src/app/docs.ts ingestDocs —references→ src/app/docs.ts DocsReport
 - src/app/docs.ts ingestDocs —references→ src/app/docs.ts FIXTURE
 - src/app/docs.ts ingestDocs —calls→ src/app/index.ts discoverSourceFiles
@@ -1737,6 +1788,7 @@
 - src/cli.ts main —calls→ src/app/ask.ts buildAskContext
 - src/cli.ts main —calls→ src/app/ask.ts evalDocs
 - src/cli.ts main —calls→ src/app/ask.ts evalReasons
+- src/cli.ts main —calls→ src/app/citations.ts markNamed
 - src/cli.ts main —calls→ src/app/docs.ts ingestDocs
 - src/cli.ts main —references→ src/app/embed.ts SearchCase
 - src/cli.ts main —calls→ src/app/embed.ts configuredEmbedding
@@ -2314,6 +2366,28 @@
 - src/test/chunk.test.ts test(re-embedding an unchanged tree does nothing, and pieces of removed code are pruned) —calls→ src/test/chunk.test.ts repo
 - src/test/chunk.test.ts test(splitBody covers a long body in order, and leaves a short one alone) —calls→ src/core/chunk.ts splitBody
 - src/test/chunk.test.ts test(splitBody covers a long body in order, and leaves a short one alone) —references→ src/test/chunk.test.ts LONG
+- src/test/citations.test.ts code —references→ src/app/ask.ts Cited
+- src/test/citations.test.ts context —references→ src/app/ask.ts Cited
+- src/test/citations.test.ts doc —references→ src/app/ask.ts Cited
+- src/test/citations.test.ts names —references→ src/app/ask.ts Cited
+- src/test/citations.test.ts names —calls→ src/app/citations.ts markNamed
+- src/test/citations.test.ts names —calls→ src/test/citations.test.ts context
+- src/test/citations.test.ts test(a document is found by words copied from it, unless the question had them) —calls→ src/app/citations.ts markNamed
+- src/test/citations.test.ts test(a document is found by words copied from it, unless the question had them) —calls→ src/test/citations.test.ts context
+- src/test/citations.test.ts test(a document is found by words copied from it, unless the question had them) —calls→ src/test/citations.test.ts doc
+- src/test/citations.test.ts test(a location counts when it lies mostly in the passage) —calls→ src/test/citations.test.ts code
+- src/test/citations.test.ts test(a location counts when it lies mostly in the passage) —calls→ src/test/citations.test.ts names
+- src/test/citations.test.ts test(a method is found bare or through an instance, not through another class) —calls→ src/test/citations.test.ts code
+- src/test/citations.test.ts test(a method is found bare or through an instance, not through another class) —calls→ src/test/citations.test.ts names
+- src/test/citations.test.ts test(documents are named by path or heading, at the depth the answer gives) —calls→ src/test/citations.test.ts doc
+- src/test/citations.test.ts test(documents are named by path or heading, at the depth the answer gives) —calls→ src/test/citations.test.ts names
+- src/test/citations.test.ts test(named symbols come first in order of mention, and nothing is dropped) —calls→ src/app/citations.ts markNamed
+- src/test/citations.test.ts test(named symbols come first in order of mention, and nothing is dropped) —calls→ src/test/citations.test.ts code
+- src/test/citations.test.ts test(named symbols come first in order of mention, and nothing is dropped) —calls→ src/test/citations.test.ts context
+- src/test/citations.test.ts test(names inside quoted code do not count) —calls→ src/test/citations.test.ts code
+- src/test/citations.test.ts test(names inside quoted code do not count) —calls→ src/test/citations.test.ts names
+- src/test/citations.test.ts test(names match whole, and ordinary words only as code) —calls→ src/test/citations.test.ts code
+- src/test/citations.test.ts test(names match whole, and ordinary words only as code) —calls→ src/test/citations.test.ts names
 - src/test/collapsed-graph.test.ts test(collapsedEdges rolls symbol edges up to file granularity, conserving totals) —calls→ src/app/index.ts indexRepo
 - src/test/collapsed-graph.test.ts test(collapsedEdges rolls symbol edges up to file granularity, conserving totals) —calls→ src/store/store.ts Store
 - src/test/collapsed-graph.test.ts test(collapsedEdges rolls symbol edges up to file granularity, conserving totals) —calls→ src/store/store.ts Store.collapsedEdges
@@ -3367,7 +3441,9 @@
 - src/test/scip.test.ts test(testblocks are refused a moniker — they are local symbols) —calls→ src/protocol/scip.ts isLocalSymbol
 - web/app/api/ask/route.ts POST —calls→ web/app/api/ask/route.ts num
 - web/components/AskPanel.tsx AskPanel —references→ web/components/AskPanel.tsx Cited
+- web/components/AskPanel.tsx AskPanel —calls→ web/components/AskPanel.tsx CitedTable
 - web/components/AskPanel.tsx AskPanel —calls→ web/components/AskPanel.tsx AskPanel.ask
+- web/components/AskPanel.tsx CitedTable —references→ web/components/AskPanel.tsx Cited
 - web/components/AskPanel.tsx AskPanel.ask —calls→ web/components/AskPanel.tsx AskPanel
 - web/components/AskPanel.tsx AskPanel.ask —calls→ web/components/AskPanel.tsx AskPanel
 - web/components/AskPanel.tsx AskPanel.ask —calls→ web/components/AskPanel.tsx AskPanel
@@ -3432,36 +3508,36 @@
 
 ## Unresolved (aggregated)
 
-- 139× equal (calls)
-- 127× map (calls)
+- 141× equal (calls)
+- 132× map (calls)
 - 121× node:path#join (calls)
 - 98× ok (calls)
-- 70× deepEqual (calls)
+- 76× deepEqual (calls)
 - 70× some (calls)
+- 55× filter (calls)
 - 53× prepare (calls)
-- 51× filter (calls)
+- 51× get (calls)
 - 51× node:fs#mkdtempSync (calls)
 - 51× node:os#tmpdir (calls)
-- 50× get (calls)
 - 49× node:fs#writeFileSync (calls)
 - 48× node:path (imports)
 - 47× node:fs (imports)
+- 45× push (calls)
 - 45× stringify (calls)
-- 44× push (calls)
 - 43× node:path#join (imports)
 - 41× Error (calls)
 - 40× join (calls)
 - 39× node:fs#rmSync (calls)
+- 39× slice (calls)
 - 38× find (calls)
-- 36× slice (calls)
-- 34× Map (calls)
+- 37× Map (calls)
 - 34× node:child_process#spawnSync (calls)
-- 33× split (calls)
-- 30× node:assert/strict (imports)
-- 30× node:test (imports)
-- 29× includes (calls)
-- 29× node:test#test (calls)
-- 29× node:test#test (imports)
+- 34× split (calls)
+- 31× includes (calls)
+- 31× node:assert/strict (imports)
+- 31× node:test (imports)
+- 30× node:test#test (calls)
+- 30× node:test#test (imports)
 - 28× Set (calls)
 - 28× node:fs#writeFileSync (imports)
 - 27× all (calls)
@@ -3474,16 +3550,16 @@
 - 26× parse (calls)
 - 25× node:path#dirname (imports)
 - 25× node:path#resolve (imports)
-- 24× set (calls)
+- 25× set (calls)
 - 23× node:fs#existsSync (calls)
 - 23× node:fs#mkdirSync (calls)
 - 21× node:url (imports)
 - 21× node:url#fileURLToPath (calls)
 - 21× node:url#fileURLToPath (imports)
-- 20× sort (calls)
+- 21× sort (calls)
 - 18× node:fs#rmSync (imports)
+- 18× test (calls)
 - 17× startsWith (calls)
-- 17× test (calls)
 - 16× node:fs#mkdirSync (imports)
 - 16× run (calls)
 - 15× exec (calls)
@@ -3495,28 +3571,29 @@
 - 12× node:fs#existsSync (imports)
 - 12× node:fs#readFileSync (calls)
 - 11× node:fs#readFileSync (imports)
+- 11× replace (calls)
 - 11× trim (calls)
 - 10× add (calls)
 - 10× endsWith (calls)
+- 10× max (calls)
 - 9× @scip-code/scip (imports)
 - 9× from (calls)
 - 9× isArray (calls)
-- 9× max (calls)
 - 9× node:path#delimiter (imports)
 - 9× values (calls)
+- 8× Number (calls)
 - 8× digest (calls)
 - 8× keys (calls)
 - 8× node:crypto#createHash (calls)
 - 8× now (calls)
-- 8× replace (calls)
 - 8× round (calls)
 - 8× update (calls)
 - 7× @/lib/librarian (imports)
 - 7× @/lib/librarian#openLibrarian (calls)
 - 7× @/lib/librarian#openLibrarian (imports)
 - 7× @scip-code/scip#SymbolRole (imports)
-- 7× Number (calls)
 - 7× entries (calls)
+- 7× min (calls)
 - 6× every (calls)
 - 6× fetch (calls)
 - 6× localeCompare (calls)
@@ -3527,6 +3604,7 @@
 - 5× @scip-code/scip#SymbolInformation_Kind (imports)
 - 5× String (calls)
 - 5× error (calls)
+- 5× lastIndexOf (calls)
 - 5× next/server#NextRequest (imports)
 - 5× node:path#relative (calls)
 - 5× node:path#relative (imports)
@@ -3536,16 +3614,16 @@
 - 5× then (calls)
 - 4× @/lib/graph (imports)
 - 4× @scip-code/scip#Index (imports)
+- 4× RegExp (calls)
 - 4× close (calls)
 - 4× doesNotMatch (calls)
 - 4× isIdentifier (calls)
 - 4× isInteger (calls)
-- 4× lastIndexOf (calls)
-- 4× min (calls)
 - 4× node:path#basename (calls)
 - 4× react#useState (imports)
 - 4× reduce (calls)
 - 4× rejects (calls)
+- 4× repeat (calls)
 - 3× @/lib/graph#KIND_COLOR (imports)
 - 3× @/lib/graph#Sym (imports)
 - 3× catch (calls)
@@ -3569,7 +3647,6 @@
 - 3× react#useEffect (imports)
 - 3× react#useMemo (calls)
 - 3× react#useMemo (imports)
-- 3× repeat (calls)
 - 2× @/lib/graph#EDGE_KINDS (imports)
 - 2× @/lib/graph#EdgeKind (imports)
 - 2× @/lib/graph#edgeDash (calls)
@@ -3600,9 +3677,11 @@
 - 2× node:path#extname (imports)
 - 2× notEqual (calls)
 - 2× replaceAll (calls)
+- 2× search (calls)
 - 2× symbolById (calls)
 - 2× text (calls)
 - 2× toFixed (calls)
+- 2× toLowerCase (calls)
 - 1× ../../dist/store/store.js (imports)
 - 1× ../../dist/store/store.js#RepoRow (imports)
 - 1× ../../dist/store/store.js#Store (calls)
@@ -3633,6 +3712,8 @@
 - 1× @/lib/llm#buildAskContext (imports)
 - 1× @/lib/llm#configuredEmbedding (calls)
 - 1× @/lib/llm#configuredEmbedding (imports)
+- 1× @/lib/llm#markNamed (calls)
+- 1× @/lib/llm#markNamed (imports)
 - 1× @/lib/llm#resolveProvider (calls)
 - 1× @/lib/llm#resolveProvider (imports)
 - 1× @bufbuild/protobuf#JsonValue (imports)
@@ -3704,6 +3785,7 @@
 - 1× listPatterns (calls)
 - 1× listRetrievals (calls)
 - 1× loadExtension (calls)
+- 1× matchAll (calls)
 - 1× neighborhood (calls)
 - 1× next (imports)
 - 1× next#Metadata (imports)
@@ -3723,7 +3805,6 @@
 - 1× stats (calls)
 - 1× symbolCountsByFile (calls)
 - 1× symbolsInFile (calls)
-- 1× toLowerCase (calls)
 - 1× trimEnd (calls)
 - 1× trimStart (calls)
 - 1× typescript (imports)
