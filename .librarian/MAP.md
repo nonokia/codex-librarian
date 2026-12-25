@@ -6,10 +6,10 @@
 
 ## Stats
 
-- files: 86
-- symbols: 881
-- edges: 4972 (unresolved: 2775)
-- symbols by kind: class=16, function=249, interface=90, method=77, module=86, testblock=201, typealias=16, variable=146
+- files: 88
+- symbols: 907
+- edges: 5123 (unresolved: 2859)
+- symbols by kind: class=16, function=256, interface=92, method=79, module=88, testblock=205, typealias=16, variable=155
 
 ## Files
 
@@ -18,23 +18,27 @@
 - variable MAX_SEEDS L22-22
 - variable DEFAULT_ASK_BUDGET L23-23
 - variable DEFAULT_OVERSIZED_FRACTION L24-24
-- interface Cited L26-34
-- interface AskContext L36-43
-- interface AskOptions L45-54
-- variable DOC_LABEL L56-56
-- function signatureCard L63-68 `(sym: Pick<SymbolRow, 'kind' | 'name' | 'container' | 'signature' | 'doc'>): string`
-- function selectSeeds L70-88 `(store: Store, question: string, opts: AskOptions): Promise<SymbolRow[]>`
-- function buildAskContext L91-173 `(store: Store, roots: RootResolver, question: string, opts: AskOptions = {}): Promise<AskContext | null>`
-- variable NO_REASON L176-176
-- function withQuestion L179-179 `(body: string, ask: string)`
-- function asksReason L181-181 `(question: string)`
-- variable REASON_CHECK L183-187
-- function statesReason L195-204 `(reply: string): boolean`
-- function answer L206-221 `(context: AskContext, provider: LlmProvider): Promise<string>`
-- interface DocsCase L223-230
-- function evalDocs L233-274 `(store: Store, roots: RootResolver, embedding: EmbeddingProvider, cases: DocsCase[], opts: { repo?: string } = {})`
-- typealias ReasonCase L276-280
-- function evalReasons L287-329 `(store: Store, roots: RootResolver, embedding: EmbeddingProvider, provider: LlmProvider, cases: ReasonCase[], opts: { repo?: string } = {})`
+- variable MATCHED_CHUNKS L26-26
+- variable EXCERPTS_PER_SYMBOL L27-27
+- interface Cited L29-39
+- interface AskContext L41-48
+- interface AskOptions L50-61
+- variable DOC_LABEL L63-63
+- function signatureCard L70-75 `(sym: Pick<SymbolRow, 'kind' | 'name' | 'container' | 'signature' | 'doc'>): string`
+- function selectSeeds L77-93 `(store: Store, question: string, vector: Float32Array | undefined, opts: AskOptions): SymbolRow[]`
+- function reducer L100-121 `(store: Store, roots: RootResolver, vector: Float32Array | undefined, opts: AskOptions)`
+- variable EXCERPT_MARK L123-123
+- function buildAskContext L126-227 `(store: Store, roots: RootResolver, question: string, opts: AskOptions = {}): Promise<AskContext | null>`
+- variable NO_REASON L230-230
+- function withQuestion L233-233 `(body: string, ask: string)`
+- function asksReason L235-235 `(question: string)`
+- variable REASON_CHECK L237-241
+- function statesReason L249-258 `(reply: string): boolean`
+- function answer L260-275 `(context: AskContext, provider: LlmProvider): Promise<string>`
+- interface DocsCase L277-284
+- function evalDocs L287-329 `(store: Store, roots: RootResolver, embedding: EmbeddingProvider, cases: DocsCase[], opts: { repo?: string } = {})`
+- typealias ReasonCase L331-335
+- function evalReasons L342-384 `(store: Store, roots: RootResolver, embedding: EmbeddingProvider, provider: LlmProvider, cases: ReasonCase[], opts: { repo?: string } = {})`
 
 ### src/app/docs.ts
 
@@ -47,16 +51,19 @@
 
 ### src/app/embed.ts
 
-- variable MAX_CHARS L19-19
-- variable BATCH L20-20
-- interface EmbedReport L22-29
-- function documentText L31-35 `(s: SymbolRow, lines: string[]): string`
-- function embedIndex L37-89 `(store: Store, rootFor: (repo: string) => string | null, provider: EmbeddingProvider, opts: { repo?: string } = {}): Promise<EmbedReport>`
-- function configuredEmbedding L95-97 `(store: Store): EmbeddingProvider | undefined`
-- function semanticSearch L100-113 `(store: Store, provider: EmbeddingProvider, query: string, opts: { limit?: number; repo?: string; tests?: boolean } = {}): Promise<ScoredSymbol[]>`
-- interface SearchCase L115-120
-- interface SearchEvalReport L122-126
-- function evalSearch L129-165 `(store: Store, provider: EmbeddingProvider, cases: SearchCase[], opts: { repo?: string } = {}): Promise<SearchEvalReport>`
+- variable MAX_CHARS L20-20
+- variable BATCH L21-21
+- interface EmbedReport L23-30
+- function title L32-32 `(s: SymbolRow)`
+- function documentText L34-38 `(s: SymbolRow, lines: string[]): string`
+- function chunkHash L40-40 `(text: string)`
+- function embedIndex L42-107 `(store: Store, rootFor: (repo: string) => string | null, provider: EmbeddingProvider, opts: { repo?: string } = {}): Promise<EmbedReport>`
+- function configuredEmbedding L113-115 `(store: Store): EmbeddingProvider | undefined`
+- function semanticSearch L118-127 `(store: Store, provider: EmbeddingProvider, query: string, opts: { limit?: number; repo?: string; tests?: boolean } = {}): Promise<ScoredSymbol[]>`
+- function nearestSymbols L130-152 `(store: Store, vector: Float32Array, opts: { limit?: number; repo?: string; tests?: boolean; chunks?: boolean } = {}): ScoredSymbol[]`
+- interface SearchCase L154-159
+- interface SearchEvalReport L161-165
+- function evalSearch L168-204 `(store: Store, provider: EmbeddingProvider, cases: SearchCase[], opts: { repo?: string } = {}): Promise<SearchEvalReport>`
 
 ### src/app/eval.ts
 
@@ -150,11 +157,19 @@
 - function defaultDb L119-122 `(repoRoot?: string): string`
 - function emit L124-126 `(value: unknown, pretty: boolean): void`
 - function fail L128-131 `(message: string): never`
-- variable HELP L133-217
-- function openStore L219-223 `(flags: Flags): Store`
-- function compactSymbol L225-235 `(s: SymbolRow)`
-- function rootResolver L241-249 `(store: Store, flags: Flags): (repo: string) => string | null`
-- function main L251-662 `(): void`
+- variable HELP L133-218
+- function openStore L220-224 `(flags: Flags): Store`
+- function compactSymbol L226-236 `(s: SymbolRow)`
+- function rootResolver L242-250 `(store: Store, flags: Flags): (repo: string) => string | null`
+- function main L252-663 `(): void`
+
+### src/core/chunk.ts
+
+- interface Chunk L7-12
+- variable MIN_CHARS L15-15
+- variable TARGET_CHARS L17-17
+- variable MAX_CHARS L18-18
+- function splitBody L21-39 `(body: string): Chunk[]`
 
 ### src/core/contextpack.ts
 
@@ -199,16 +214,16 @@
 - function readSource L50-59 `(roots: RootResolver, s: SymbolRow): string`
 - interface Seed L61-64
 - interface ContextItem L66-80
-- interface Demote L90-93
-- interface ContextPack L95-110
-- variable SEMANTIC_VIA L112-112
-- variable SEMANTIC_LIMIT L114-114
-- function diffSignature L121-136 `(seeds: Seed[], unknownFiles: string[]): string`
-- function seedsFromDiff L143-170 `(store: Store, hunks: FileRanges[], repo?: string): { seeds: Seed[]; unknownFiles: string[] }`
-- interface Candidate L172-176
-- function expandContext L182-321 `(store: Store, roots: RootResolver, seeds: Seed[], opts: { strategy?: Strategy; hops?: number; budget?: number; withSource?: boolean; demote?: Demote; exclude?: (s: SymbolRow) => boolean } = {}): ContextPack`
-- function retrieveForDiff L329-354 `(store: Store, roots: RootResolver, hunks: FileRanges[], opts: { strategy?: Strategy; useCache?: boolean; hops?: number; budget?: number; withSource?: boolean; repo?: string; semantic?: boolean } = {}): ContextPack`
-- function addSimilar L361-398 `(store: Store, roots: RootResolver, pack: ContextPack, withSource: boolean): void`
+- interface Demote L90-94
+- interface ContextPack L96-111
+- variable SEMANTIC_VIA L113-113
+- variable SEMANTIC_LIMIT L115-115
+- function diffSignature L122-137 `(seeds: Seed[], unknownFiles: string[]): string`
+- function seedsFromDiff L144-171 `(store: Store, hunks: FileRanges[], repo?: string): { seeds: Seed[]; unknownFiles: string[] }`
+- interface Candidate L173-177
+- function expandContext L183-322 `(store: Store, roots: RootResolver, seeds: Seed[], opts: { strategy?: Strategy; hops?: number; budget?: number; withSource?: boolean; demote?: Demote; exclude?: (s: SymbolRow) => boolean } = {}): ContextPack`
+- function retrieveForDiff L330-355 `(store: Store, roots: RootResolver, hunks: FileRanges[], opts: { strategy?: Strategy; useCache?: boolean; hops?: number; budget?: number; withSource?: boolean; repo?: string; semantic?: boolean } = {}): ContextPack`
+- function addSimilar L362-399 `(store: Store, roots: RootResolver, pack: ContextPack, withSource: boolean): void`
 
 ### src/extractors/dockerfile.ts
 
@@ -456,49 +471,53 @@
 - interface SymbolRow L47-58
 - interface ScoredSymbol L61-63
 - interface NearestOptions L65-71
-- interface RepoRow L73-77
-- interface EdgeRow L79-85
-- interface UnresolvedEdge L88-94
-- interface EdgeEndpoint L96-102
-- interface JoinedEdge L104-108
-- interface NeighborRow L110-114
-- interface FileCount L117-121
-- interface CollapsedEdge L128-136
-- variable SCHEMA_VERSION L139-139
-- variable SCHEMA L141-222
-- variable EMBEDDINGS_SCHEMA L231-237
-- variable DOCS_SCHEMA L240-252
-- typealias DocKind L254-254
-- interface DocSection L256-266
-- interface ScoredSection L268-270
-- class Store L272-1158
-- method Store.constructor L276-297 `(path: string)`
-- method Store.close L299-301 `(): void`
-- method Store.loadVec L305-317 `(): void`
-- method Store.hasTable L319-321 `(name: string): boolean`
-- method Store.hasEmbeddings L323-325 `(): boolean`
-- method Store.beginEmbeddingSpace L332-338 `(space: string): void`
-- method Store.assertEmbeddingSpace L340-348 `(space: string): void`
-- method Store.embeddingHashes L350-356 `(): Map<string, string>`
-- method Store.putEmbeddings L358-368 `(rows: { symbolId: string; hash: string; vector: Float32Array }[]): void`
-- method Store.pruneEmbeddings L371-374 `(): number`
-- method Store.replaceDocs L378-392 `(repo: string, sections: DocSection[]): void`
-- method Store.hasDocs L394-400 `(repo?: string): boolean`
-- method Store.listSections L402-408 `(repo?: string): DocSection[]`
-- method Store.nearestSections L411-423 `(vector: Float32Array, repo?: string): ScoredSection[]`
-- method Store.nearestToVector L425-427 `(vector: Float32Array, opts: NearestOptions): ScoredSymbol[]`
-- method Store.nearestToSymbol L430-440 `(id: string, opts: NearestOptions): ScoredSymbol[]`
-- method Store.nearest L442-464 `(vector: Uint8Array, opts: NearestOptions): ScoredSymbol[]`
-- method Store.getMeta L466-471 `(key: string): string | null`
-- method Store.setMeta L473-477 `(key: string, value: string): void`
-- method Store.upsertRepo L479-486 `(name: string, root: string): void`
-- method Store.getRepo L488-493 `(name: string): RepoRow | null`
-- method Store.listRepos L495-503 `(): RepoRow[]`
-- method Store.fileHash L505-510 `(repo: string, path: string): string | null`
-- method Store.replaceFile L513-542 `(repo: string, path: string, hash: string, symbols: Omit<SymbolRow, 'repo'>[], edges: EdgeRow[]): void`
-- method Store.removeFiles L544-553 `(repo: string, paths: string[]): void`
-- method Store.listFiles L555-566 `(repo?: string): { repo: string; path: string; hash: string }[]`
-- method Store.stats L568-612 `(): {
+- interface SymbolChunk L73-81
+- interface RepoRow L83-87
+- interface EdgeRow L89-95
+- interface UnresolvedEdge L98-104
+- interface EdgeEndpoint L106-112
+- interface JoinedEdge L114-118
+- interface NeighborRow L120-124
+- interface FileCount L127-131
+- interface CollapsedEdge L138-146
+- variable SCHEMA_VERSION L149-149
+- variable SCHEMA L151-232
+- variable EMBEDDINGS_SCHEMA L241-247
+- variable CHUNKS_SCHEMA L250-259
+- variable DOCS_SCHEMA L262-274
+- typealias DocKind L276-276
+- interface DocSection L278-288
+- interface ScoredSection L290-292
+- class Store L294-1231
+- method Store.constructor L298-319 `(path: string)`
+- method Store.close L321-323 `(): void`
+- method Store.loadVec L327-339 `(): void`
+- method Store.hasTable L341-343 `(name: string): boolean`
+- method Store.hasEmbeddings L345-347 `(): boolean`
+- method Store.beginEmbeddingSpace L354-360 `(space: string): void`
+- method Store.assertEmbeddingSpace L362-370 `(space: string): void`
+- method Store.embeddingHashes L372-378 `(): Map<string, string>`
+- method Store.putEmbeddings L380-390 `(rows: { symbolId: string; hash: string; vector: Float32Array }[]): void`
+- method Store.pruneEmbeddings L393-399 `(): number`
+- method Store.replaceChunks L404-418 `(chunks: SymbolChunk[], repo?: string): void`
+- method Store.nearestChunks L421-447 `(vector: Float32Array, repo?: string): (SymbolChunk & { similarity: number })[]`
+- method Store.replaceDocs L451-465 `(repo: string, sections: DocSection[]): void`
+- method Store.hasDocs L467-473 `(repo?: string): boolean`
+- method Store.listSections L475-481 `(repo?: string): DocSection[]`
+- method Store.nearestSections L484-496 `(vector: Float32Array, repo?: string): ScoredSection[]`
+- method Store.nearestToVector L498-500 `(vector: Float32Array, opts: NearestOptions): ScoredSymbol[]`
+- method Store.nearestToSymbol L503-513 `(id: string, opts: NearestOptions): ScoredSymbol[]`
+- method Store.nearest L515-537 `(vector: Uint8Array, opts: NearestOptions): ScoredSymbol[]`
+- method Store.getMeta L539-544 `(key: string): string | null`
+- method Store.setMeta L546-550 `(key: string, value: string): void`
+- method Store.upsertRepo L552-559 `(name: string, root: string): void`
+- method Store.getRepo L561-566 `(name: string): RepoRow | null`
+- method Store.listRepos L568-576 `(): RepoRow[]`
+- method Store.fileHash L578-583 `(repo: string, path: string): string | null`
+- method Store.replaceFile L586-615 `(repo: string, path: string, hash: string, symbols: Omit<SymbolRow, 'repo'>[], edges: EdgeRow[]): void`
+- method Store.removeFiles L617-626 `(repo: string, paths: string[]): void`
+- method Store.listFiles L628-639 `(repo?: string): { repo: string; path: string; hash: string }[]`
+- method Store.stats L641-685 `(): {
     files: number;
     symbols: number;
     edges: number;
@@ -507,15 +526,15 @@
     byExtension: Record<string, number>;
     byRepo: Record<string, { files: number; symbols: number }>;
   }`
-- method Store.statsForRepo L621-635 `(repo: string): { symbols: number; edges: number; unresolvedEdges: number }`
-- method Store.findSymbols L638-650 `(query: string, limit = 20, repo?: string): SymbolRow[]`
-- method Store.symbolsInFile L652-660 `(file: string, repo?: string): SymbolRow[]`
-- method Store.neighborhood L666-691 `(seedId: string, hops: number, limit = 200): NeighborRow[]`
-- method Store.symbolCountsByFile L698-710 `(repo?: string): FileCount[]`
-- method Store.collapsedEdges L723-755 `(repo?: string): CollapsedEdge[]`
-- method Store.edgesOf L757-769 `(id: string): { out: EdgeRow[]; in: EdgeRow[] }`
-- method Store.edgesFromFile L775-790 `(repo: string, file: string): EdgeRow[]`
-- method Store.logRetrieval L794-823 `(entry: {
+- method Store.statsForRepo L694-708 `(repo: string): { symbols: number; edges: number; unresolvedEdges: number }`
+- method Store.findSymbols L711-723 `(query: string, limit = 20, repo?: string): SymbolRow[]`
+- method Store.symbolsInFile L725-733 `(file: string, repo?: string): SymbolRow[]`
+- method Store.neighborhood L739-764 `(seedId: string, hops: number, limit = 200): NeighborRow[]`
+- method Store.symbolCountsByFile L771-783 `(repo?: string): FileCount[]`
+- method Store.collapsedEdges L796-828 `(repo?: string): CollapsedEdge[]`
+- method Store.edgesOf L830-842 `(id: string): { out: EdgeRow[]; in: EdgeRow[] }`
+- method Store.edgesFromFile L848-863 `(repo: string, file: string): EdgeRow[]`
+- method Store.logRetrieval L867-896 `(entry: {
     source: string;
     signature: string;
     strategy: string;
@@ -526,12 +545,12 @@
     usedChars: number;
     latencyMs: number;
   }): number`
-- method Store.updateRetrievalOutcome L825-846 `(id: number, outcome: { sectionsUsed?: string[]; groundedFindings?: number; totalFindings?: number; feedback?: number }): boolean`
-- method Store.listRetrievals L848-852 `(limit = 20): Record<string, unknown>[]`
-- method Store.getPattern L854-862 `(signature: string): { strategy: string; source: string; score: number; baseline: number } | null`
-- method Store.putPattern L864-874 `(signature: string, strategy: string, source: string, score: number, baseline: number): void`
-- method Store.listPatterns L876-880 `(): Record<string, unknown>[]`
-- method Store.recordEval L882-910 `(entry: {
+- method Store.updateRetrievalOutcome L898-919 `(id: number, outcome: { sectionsUsed?: string[]; groundedFindings?: number; totalFindings?: number; feedback?: number }): boolean`
+- method Store.listRetrievals L921-925 `(limit = 20): Record<string, unknown>[]`
+- method Store.getPattern L927-935 `(signature: string): { strategy: string; source: string; score: number; baseline: number } | null`
+- method Store.putPattern L937-947 `(signature: string, strategy: string, source: string, score: number, baseline: number): void`
+- method Store.listPatterns L949-953 `(): Record<string, unknown>[]`
+- method Store.recordEval L955-983 `(entry: {
     golden: string;
     cases: number;
     microRecall: number;
@@ -542,23 +561,23 @@
     usedCache: boolean;
     note?: string;
   }): void`
-- method Store.evalHistory L912-916 `(): Record<string, unknown>[]`
-- method Store.resolvedEdgesJoined L923-956 `(): JoinedEdge[]`
-- method Store.unresolvedSummary L959-968 `(): { name: string; kind: EdgeKind; count: number }[]`
-- method Store.symbolById L970-975 `(id: string): SymbolRow | null`
-- method Store.unresolvedEdges L982-999 `(repo?: string): UnresolvedEdge[]`
-- method Store.topLevelSymbolsNamed L1007-1017 `(repo: string, name: string): SymbolRow[]`
-- method Store.dispatchTargets L1028-1038 `(repo: string, controllerClass: string, action: string): SymbolRow[]`
-- method Store.moduleSymbol L1040-1045 `(repo: string, file: string): SymbolRow | null`
-- method Store.linkEdges L1053-1074 `(links: { fromId: string; toName: string; kind: EdgeKind; toId: string }[]): number`
-- method Store.crossRepoEdges L1077-1079 `(): JoinedEdge[]`
-- method Store.countCrossRepoEdges L1081-1090 `(): number`
-- method Store.countResolvedDispatches L1093-1098 `(): number`
-- method Store.unlinkDispatches L1106-1128 `(): number`
-- method Store.unlinkCrossRepo L1131-1157 `(): number`
-- function rowToSection L1160-1171 `(r: Record<string, unknown>): DocSection`
-- function rowToSymbol L1173-1187 `(r: unknown): SymbolRow`
-- function vectorBlob L1189-1191 `(v: Float32Array): Uint8Array`
+- method Store.evalHistory L985-989 `(): Record<string, unknown>[]`
+- method Store.resolvedEdgesJoined L996-1029 `(): JoinedEdge[]`
+- method Store.unresolvedSummary L1032-1041 `(): { name: string; kind: EdgeKind; count: number }[]`
+- method Store.symbolById L1043-1048 `(id: string): SymbolRow | null`
+- method Store.unresolvedEdges L1055-1072 `(repo?: string): UnresolvedEdge[]`
+- method Store.topLevelSymbolsNamed L1080-1090 `(repo: string, name: string): SymbolRow[]`
+- method Store.dispatchTargets L1101-1111 `(repo: string, controllerClass: string, action: string): SymbolRow[]`
+- method Store.moduleSymbol L1113-1118 `(repo: string, file: string): SymbolRow | null`
+- method Store.linkEdges L1126-1147 `(links: { fromId: string; toName: string; kind: EdgeKind; toId: string }[]): number`
+- method Store.crossRepoEdges L1150-1152 `(): JoinedEdge[]`
+- method Store.countCrossRepoEdges L1154-1163 `(): number`
+- method Store.countResolvedDispatches L1166-1171 `(): number`
+- method Store.unlinkDispatches L1179-1201 `(): number`
+- method Store.unlinkCrossRepo L1204-1230 `(): number`
+- function rowToSection L1233-1244 `(r: Record<string, unknown>): DocSection`
+- function rowToSymbol L1246-1260 `(r: unknown): SymbolRow`
+- function vectorBlob L1262-1264 `(v: Float32Array): Uint8Array`
 
 ### src/test/ask.test.ts
 
@@ -572,6 +591,17 @@
 - testblock test(a question about a reason is answered only when the context states one) L79-100
 - testblock test(statesReason: a declaration or a bare value is not a reason) L102-113
 - testblock test(evalReasons separates unrecorded, recorded and not-retrieved questions) L115-127
+
+### src/test/chunk.test.ts
+
+- variable embedding L15-25
+- function filler L27-27 `(n: number)`
+- variable LONG L28-36
+- function repo L38-45 `()`
+- testblock test(splitBody covers a long body in order, and leaves a short one alone) L47-56
+- testblock test(a detail deep in a long function finds the function, and is shown as an excerpt) L58-72
+- testblock test(re-embedding an unchanged tree does nothing, and pieces of removed code are pruned) L74-86
+- testblock test(a piece whose lines changed after embed is not shown) L88-94
 
 ### src/test/collapsed-graph.test.ts
 
@@ -1040,9 +1070,9 @@
 
 ### web/components/AskPanel.tsx
 
-- interface Cited L5-12
-- function AskPanel L14-108 `()`
-- function AskPanel.ask L21-47 `()`
+- interface Cited L5-14
+- function AskPanel L16-110 `()`
+- function AskPanel.ask L23-49 `()`
 
 ### web/components/EvalChart.tsx
 
@@ -1143,6 +1173,7 @@
 - src/app/docs.ts → src/core/markdown.ts
 - src/app/docs.ts → src/store/store.ts
 - src/app/embed.ts → src/app/eval.ts
+- src/app/embed.ts → src/core/chunk.ts
 - src/app/embed.ts → src/core/contextpack.ts
 - src/app/embed.ts → src/llm/embedding.ts
 - src/app/embed.ts → src/store/store.ts
@@ -1238,6 +1269,12 @@
 - src/test/ask.test.ts → src/app/index.ts
 - src/test/ask.test.ts → src/llm/embedding.ts
 - src/test/ask.test.ts → src/store/store.ts
+- src/test/chunk.test.ts → src/app/ask.ts
+- src/test/chunk.test.ts → src/app/embed.ts
+- src/test/chunk.test.ts → src/app/index.ts
+- src/test/chunk.test.ts → src/core/chunk.ts
+- src/test/chunk.test.ts → src/llm/embedding.ts
+- src/test/chunk.test.ts → src/store/store.ts
 - src/test/collapsed-graph.test.ts → src/app/index.ts
 - src/test/collapsed-graph.test.ts → src/store/store.ts
 - src/test/contextpack.test.ts → src/app/index.ts
@@ -1418,10 +1455,10 @@
 - src/app/ask.ts buildAskContext —references→ src/app/ask.ts DEFAULT_ASK_BUDGET
 - src/app/ask.ts buildAskContext —references→ src/app/ask.ts DEFAULT_OVERSIZED_FRACTION
 - src/app/ask.ts buildAskContext —references→ src/app/ask.ts DOC_LABEL
+- src/app/ask.ts buildAskContext —references→ src/app/ask.ts EXCERPT_MARK
 - src/app/ask.ts buildAskContext —references→ src/app/ask.ts NO_REASON
+- src/app/ask.ts buildAskContext —calls→ src/app/ask.ts reducer
 - src/app/ask.ts buildAskContext —calls→ src/app/ask.ts selectSeeds
-- src/app/ask.ts buildAskContext —calls→ src/app/ask.ts signatureCard
-- src/app/ask.ts buildAskContext —references→ src/app/ask.ts signatureCard
 - src/app/ask.ts buildAskContext —calls→ src/app/ask.ts withQuestion
 - src/app/ask.ts buildAskContext —calls→ src/app/docs.ts selectSections
 - src/app/ask.ts buildAskContext —references→ src/core/contextpack.ts isTest
@@ -1431,6 +1468,7 @@
 - src/app/ask.ts buildAskContext —calls→ src/core/retrieval.ts expandContext
 - src/app/ask.ts buildAskContext —calls→ src/llm/embedding.ts EmbeddingProvider
 - src/app/ask.ts buildAskContext —references→ src/store/store.ts Store
+- src/app/ask.ts buildAskContext —calls→ src/store/store.ts Store.assertEmbeddingSpace
 - src/app/ask.ts buildAskContext —calls→ src/store/store.ts Store.hasDocs
 - src/app/ask.ts evalDocs —references→ src/app/ask.ts DocsCase
 - src/app/ask.ts evalDocs —calls→ src/app/ask.ts buildAskContext
@@ -1446,9 +1484,21 @@
 - src/app/ask.ts evalReasons —references→ src/llm/embedding.ts EmbeddingProvider
 - src/app/ask.ts evalReasons —references→ src/llm/provider.ts LlmProvider
 - src/app/ask.ts evalReasons —references→ src/store/store.ts Store
+- src/app/ask.ts reducer —references→ src/app/ask.ts AskOptions
+- src/app/ask.ts reducer —references→ src/app/ask.ts EXCERPTS_PER_SYMBOL
+- src/app/ask.ts reducer —references→ src/app/ask.ts EXCERPT_MARK
+- src/app/ask.ts reducer —references→ src/app/ask.ts MATCHED_CHUNKS
+- src/app/ask.ts reducer —calls→ src/app/ask.ts signatureCard
+- src/app/ask.ts reducer —calls→ src/app/embed.ts chunkHash
+- src/app/ask.ts reducer —references→ src/core/retrieval.ts RootResolver
+- src/app/ask.ts reducer —calls→ src/core/retrieval.ts readSource
+- src/app/ask.ts reducer —references→ src/store/store.ts Store
+- src/app/ask.ts reducer —references→ src/store/store.ts SymbolChunk
+- src/app/ask.ts reducer —references→ src/store/store.ts SymbolRow
+- src/app/ask.ts reducer —calls→ src/store/store.ts Store.nearestChunks
 - src/app/ask.ts selectSeeds —references→ src/app/ask.ts AskOptions
 - src/app/ask.ts selectSeeds —references→ src/app/ask.ts MAX_SEEDS
-- src/app/ask.ts selectSeeds —calls→ src/app/embed.ts semanticSearch
+- src/app/ask.ts selectSeeds —calls→ src/app/embed.ts nearestSymbols
 - src/app/ask.ts selectSeeds —references→ src/store/store.ts Store
 - src/app/ask.ts selectSeeds —references→ src/store/store.ts SymbolRow
 - src/app/ask.ts selectSeeds —calls→ src/store/store.ts Store.findSymbols
@@ -1473,33 +1523,46 @@
 - src/app/embed.ts configuredEmbedding —references→ src/store/store.ts Store
 - src/app/embed.ts configuredEmbedding —calls→ src/store/store.ts Store.hasEmbeddings
 - src/app/embed.ts documentText —references→ src/app/embed.ts MAX_CHARS
+- src/app/embed.ts documentText —calls→ src/app/embed.ts title
 - src/app/embed.ts documentText —references→ src/store/store.ts SymbolRow
 - src/app/embed.ts embedIndex —references→ src/app/embed.ts BATCH
 - src/app/embed.ts embedIndex —references→ src/app/embed.ts EmbedReport
 - src/app/embed.ts embedIndex —references→ src/app/embed.ts MAX_CHARS
+- src/app/embed.ts embedIndex —calls→ src/app/embed.ts chunkHash
 - src/app/embed.ts embedIndex —calls→ src/app/embed.ts documentText
+- src/app/embed.ts embedIndex —calls→ src/app/embed.ts title
+- src/app/embed.ts embedIndex —calls→ src/core/chunk.ts splitBody
+- src/app/embed.ts embedIndex —calls→ src/core/contextpack.ts isTest
 - src/app/embed.ts embedIndex —calls→ src/llm/embedding.ts EmbeddingProvider
 - src/app/embed.ts embedIndex —references→ src/llm/embedding.ts EmbeddingProvider
 - src/app/embed.ts embedIndex —references→ src/store/store.ts Store
+- src/app/embed.ts embedIndex —references→ src/store/store.ts SymbolChunk
 - src/app/embed.ts embedIndex —calls→ src/store/store.ts Store.beginEmbeddingSpace
 - src/app/embed.ts embedIndex —calls→ src/store/store.ts Store.embeddingHashes
 - src/app/embed.ts embedIndex —calls→ src/store/store.ts Store.listFiles
 - src/app/embed.ts embedIndex —calls→ src/store/store.ts Store.listSections
 - src/app/embed.ts embedIndex —calls→ src/store/store.ts Store.pruneEmbeddings
 - src/app/embed.ts embedIndex —calls→ src/store/store.ts Store.putEmbeddings
+- src/app/embed.ts embedIndex —calls→ src/store/store.ts Store.replaceChunks
 - src/app/embed.ts embedIndex —calls→ src/store/store.ts Store.symbolsInFile
 - src/app/embed.ts evalSearch —references→ src/app/embed.ts SearchCase
 - src/app/embed.ts evalSearch —references→ src/app/embed.ts SearchEvalReport
 - src/app/embed.ts evalSearch —calls→ src/app/embed.ts semanticSearch
 - src/app/embed.ts evalSearch —references→ src/llm/embedding.ts EmbeddingProvider
 - src/app/embed.ts evalSearch —references→ src/store/store.ts Store
-- src/app/embed.ts semanticSearch —references→ src/core/contextpack.ts isTest
+- src/app/embed.ts nearestSymbols —references→ src/core/contextpack.ts isTest
+- src/app/embed.ts nearestSymbols —references→ src/store/store.ts ScoredSymbol
+- src/app/embed.ts nearestSymbols —references→ src/store/store.ts Store
+- src/app/embed.ts nearestSymbols —calls→ src/store/store.ts Store.nearestChunks
+- src/app/embed.ts nearestSymbols —calls→ src/store/store.ts Store.nearestToVector
+- src/app/embed.ts nearestSymbols —calls→ src/store/store.ts Store.symbolById
+- src/app/embed.ts semanticSearch —calls→ src/app/embed.ts nearestSymbols
 - src/app/embed.ts semanticSearch —calls→ src/llm/embedding.ts EmbeddingProvider
 - src/app/embed.ts semanticSearch —references→ src/llm/embedding.ts EmbeddingProvider
 - src/app/embed.ts semanticSearch —references→ src/store/store.ts ScoredSymbol
 - src/app/embed.ts semanticSearch —references→ src/store/store.ts Store
 - src/app/embed.ts semanticSearch —calls→ src/store/store.ts Store.assertEmbeddingSpace
-- src/app/embed.ts semanticSearch —calls→ src/store/store.ts Store.nearestToVector
+- src/app/embed.ts title —references→ src/store/store.ts SymbolRow
 - src/app/eval.ts CaseResult —references→ src/app/eval.ts ExpectedEntry
 - src/app/eval.ts EvalReport —references→ src/app/eval.ts CaseResult
 - src/app/eval.ts GoldenCase —references→ src/app/eval.ts ExpectedEntry
@@ -1742,6 +1805,10 @@
 - src/cli.ts rootResolver —references→ src/store/store.ts Store
 - src/cli.ts rootResolver —calls→ src/store/store.ts Store.listRepos
 - src/cli.ts src/cli.ts —calls→ src/cli.ts main
+- src/core/chunk.ts splitBody —references→ src/core/chunk.ts Chunk
+- src/core/chunk.ts splitBody —references→ src/core/chunk.ts MAX_CHARS
+- src/core/chunk.ts splitBody —references→ src/core/chunk.ts MIN_CHARS
+- src/core/chunk.ts splitBody —references→ src/core/chunk.ts TARGET_CHARS
 - src/core/contextpack.ts ReviewPack —references→ src/core/retrieval.ts ContextItem
 - src/core/contextpack.ts assembleReviewPack —references→ src/core/contextpack.ts ReviewPack
 - src/core/contextpack.ts assembleReviewPack —calls→ src/core/contextpack.ts section
@@ -2151,6 +2218,11 @@
 - src/store/store.ts Store.nearest —references→ src/store/store.ts ScoredSymbol
 - src/store/store.ts Store.nearest —calls→ src/store/store.ts rowToSymbol
 - src/store/store.ts Store.nearest —calls→ src/store/store.ts Store.loadVec
+- src/store/store.ts Store.nearestChunks —references→ src/store/store.ts SymbolChunk
+- src/store/store.ts Store.nearestChunks —calls→ src/store/store.ts vectorBlob
+- src/store/store.ts Store.nearestChunks —calls→ src/store/store.ts Store.hasEmbeddings
+- src/store/store.ts Store.nearestChunks —calls→ src/store/store.ts Store.hasTable
+- src/store/store.ts Store.nearestChunks —calls→ src/store/store.ts Store.loadVec
 - src/store/store.ts Store.nearestSections —references→ src/store/store.ts ScoredSection
 - src/store/store.ts Store.nearestSections —calls→ src/store/store.ts rowToSection
 - src/store/store.ts Store.nearestSections —calls→ src/store/store.ts vectorBlob
@@ -2169,6 +2241,8 @@
 - src/store/store.ts Store.neighborhood —calls→ src/store/store.ts rowToSymbol
 - src/store/store.ts Store.pruneEmbeddings —calls→ src/store/store.ts Store.hasTable
 - src/store/store.ts Store.putEmbeddings —calls→ src/store/store.ts vectorBlob
+- src/store/store.ts Store.replaceChunks —references→ src/store/store.ts CHUNKS_SCHEMA
+- src/store/store.ts Store.replaceChunks —references→ src/store/store.ts SymbolChunk
 - src/store/store.ts Store.replaceDocs —references→ src/store/store.ts DOCS_SCHEMA
 - src/store/store.ts Store.replaceDocs —references→ src/store/store.ts DocSection
 - src/store/store.ts Store.replaceFile —references→ src/store/store.ts EdgeRow
@@ -2217,6 +2291,29 @@
 - src/test/ask.test.ts test(test helpers neither seed a question nor crowd its context) —calls→ src/app/index.ts indexRepo
 - src/test/ask.test.ts test(test helpers neither seed a question nor crowd its context) —references→ src/test/ask.test.ts embedding
 - src/test/ask.test.ts test(test helpers neither seed a question nor crowd its context) —calls→ src/test/ask.test.ts repo
+- src/test/chunk.test.ts LONG —calls→ src/test/chunk.test.ts filler
+- src/test/chunk.test.ts embedding —references→ src/llm/embedding.ts EmbeddingProvider
+- src/test/chunk.test.ts repo —calls→ src/app/index.ts indexRepo
+- src/test/chunk.test.ts repo —calls→ src/store/store.ts Store
+- src/test/chunk.test.ts repo —references→ src/test/chunk.test.ts LONG
+- src/test/chunk.test.ts test(a detail deep in a long function finds the function, and is shown as an excerpt) —calls→ src/app/ask.ts buildAskContext
+- src/test/chunk.test.ts test(a detail deep in a long function finds the function, and is shown as an excerpt) —calls→ src/app/embed.ts embedIndex
+- src/test/chunk.test.ts test(a detail deep in a long function finds the function, and is shown as an excerpt) —calls→ src/app/embed.ts semanticSearch
+- src/test/chunk.test.ts test(a detail deep in a long function finds the function, and is shown as an excerpt) —references→ src/test/chunk.test.ts LONG
+- src/test/chunk.test.ts test(a detail deep in a long function finds the function, and is shown as an excerpt) —references→ src/test/chunk.test.ts embedding
+- src/test/chunk.test.ts test(a detail deep in a long function finds the function, and is shown as an excerpt) —calls→ src/test/chunk.test.ts repo
+- src/test/chunk.test.ts test(a piece whose lines changed after embed is not shown) —calls→ src/app/ask.ts buildAskContext
+- src/test/chunk.test.ts test(a piece whose lines changed after embed is not shown) —calls→ src/app/embed.ts embedIndex
+- src/test/chunk.test.ts test(a piece whose lines changed after embed is not shown) —references→ src/test/chunk.test.ts LONG
+- src/test/chunk.test.ts test(a piece whose lines changed after embed is not shown) —references→ src/test/chunk.test.ts embedding
+- src/test/chunk.test.ts test(a piece whose lines changed after embed is not shown) —calls→ src/test/chunk.test.ts repo
+- src/test/chunk.test.ts test(re-embedding an unchanged tree does nothing, and pieces of removed code are pruned) —calls→ src/app/embed.ts embedIndex
+- src/test/chunk.test.ts test(re-embedding an unchanged tree does nothing, and pieces of removed code are pruned) —calls→ src/app/index.ts indexRepo
+- src/test/chunk.test.ts test(re-embedding an unchanged tree does nothing, and pieces of removed code are pruned) —calls→ src/store/store.ts Store.nearestChunks
+- src/test/chunk.test.ts test(re-embedding an unchanged tree does nothing, and pieces of removed code are pruned) —references→ src/test/chunk.test.ts embedding
+- src/test/chunk.test.ts test(re-embedding an unchanged tree does nothing, and pieces of removed code are pruned) —calls→ src/test/chunk.test.ts repo
+- src/test/chunk.test.ts test(splitBody covers a long body in order, and leaves a short one alone) —calls→ src/core/chunk.ts splitBody
+- src/test/chunk.test.ts test(splitBody covers a long body in order, and leaves a short one alone) —references→ src/test/chunk.test.ts LONG
 - src/test/collapsed-graph.test.ts test(collapsedEdges rolls symbol edges up to file granularity, conserving totals) —calls→ src/app/index.ts indexRepo
 - src/test/collapsed-graph.test.ts test(collapsedEdges rolls symbol edges up to file granularity, conserving totals) —calls→ src/store/store.ts Store
 - src/test/collapsed-graph.test.ts test(collapsedEdges rolls symbol edges up to file granularity, conserving totals) —calls→ src/store/store.ts Store.collapsedEdges
@@ -3335,90 +3432,92 @@
 
 ## Unresolved (aggregated)
 
-- 136× equal (calls)
-- 122× map (calls)
-- 118× node:path#join (calls)
-- 95× ok (calls)
+- 139× equal (calls)
+- 127× map (calls)
+- 121× node:path#join (calls)
+- 98× ok (calls)
+- 70× deepEqual (calls)
 - 70× some (calls)
-- 68× deepEqual (calls)
-- 51× prepare (calls)
-- 50× node:fs#mkdtempSync (calls)
-- 50× node:os#tmpdir (calls)
-- 48× filter (calls)
-- 48× get (calls)
-- 47× node:path (imports)
-- 46× node:fs (imports)
-- 46× node:fs#writeFileSync (calls)
-- 44× stringify (calls)
-- 43× push (calls)
-- 42× node:path#join (imports)
+- 53× prepare (calls)
+- 51× filter (calls)
+- 51× node:fs#mkdtempSync (calls)
+- 51× node:os#tmpdir (calls)
+- 50× get (calls)
+- 49× node:fs#writeFileSync (calls)
+- 48× node:path (imports)
+- 47× node:fs (imports)
+- 45× stringify (calls)
+- 44× push (calls)
+- 43× node:path#join (imports)
 - 41× Error (calls)
+- 40× join (calls)
 - 39× node:fs#rmSync (calls)
-- 37× find (calls)
-- 34× join (calls)
+- 38× find (calls)
+- 36× slice (calls)
+- 34× Map (calls)
 - 34× node:child_process#spawnSync (calls)
-- 33× slice (calls)
-- 32× Map (calls)
-- 30× split (calls)
-- 29× node:assert/strict (imports)
-- 29× node:test (imports)
-- 28× includes (calls)
-- 28× node:test#test (calls)
-- 28× node:test#test (imports)
-- 27× Set (calls)
-- 27× node:fs#writeFileSync (imports)
+- 33× split (calls)
+- 30× node:assert/strict (imports)
+- 30× node:test (imports)
+- 29× includes (calls)
+- 29× node:test#test (calls)
+- 29× node:test#test (imports)
+- 28× Set (calls)
+- 28× node:fs#writeFileSync (imports)
+- 27× all (calls)
+- 27× has (calls)
+- 27× node:fs#mkdtempSync (imports)
+- 27× node:os (imports)
+- 27× node:os#tmpdir (imports)
 - 27× node:path#resolve (calls)
-- 26× all (calls)
-- 26× has (calls)
-- 26× node:fs#mkdtempSync (imports)
-- 26× node:os (imports)
-- 26× node:os#tmpdir (imports)
 - 26× node:path#dirname (calls)
 - 26× parse (calls)
 - 25× node:path#dirname (imports)
 - 25× node:path#resolve (imports)
+- 24× set (calls)
 - 23× node:fs#existsSync (calls)
 - 23× node:fs#mkdirSync (calls)
-- 22× set (calls)
 - 21× node:url (imports)
 - 21× node:url#fileURLToPath (calls)
 - 21× node:url#fileURLToPath (imports)
+- 20× sort (calls)
 - 18× node:fs#rmSync (imports)
-- 18× sort (calls)
 - 17× startsWith (calls)
+- 17× test (calls)
 - 16× node:fs#mkdirSync (imports)
-- 16× test (calls)
-- 15× run (calls)
+- 16× run (calls)
+- 15× exec (calls)
 - 15× throws (calls)
-- 14× exec (calls)
 - 14× json (calls)
 - 13× node:child_process (imports)
 - 13× node:child_process#spawnSync (imports)
+- 12× match (calls)
 - 12× node:fs#existsSync (imports)
 - 12× node:fs#readFileSync (calls)
-- 11× match (calls)
 - 11× node:fs#readFileSync (imports)
+- 11× trim (calls)
+- 10× add (calls)
 - 10× endsWith (calls)
-- 10× trim (calls)
 - 9× @scip-code/scip (imports)
-- 9× add (calls)
+- 9× from (calls)
 - 9× isArray (calls)
 - 9× max (calls)
 - 9× node:path#delimiter (imports)
+- 9× values (calls)
+- 8× digest (calls)
 - 8× keys (calls)
+- 8× node:crypto#createHash (calls)
 - 8× now (calls)
 - 8× replace (calls)
 - 8× round (calls)
-- 8× values (calls)
+- 8× update (calls)
 - 7× @/lib/librarian (imports)
 - 7× @/lib/librarian#openLibrarian (calls)
 - 7× @/lib/librarian#openLibrarian (imports)
 - 7× @scip-code/scip#SymbolRole (imports)
 - 7× Number (calls)
-- 7× digest (calls)
 - 7× entries (calls)
-- 7× node:crypto#createHash (calls)
-- 7× update (calls)
+- 6× every (calls)
 - 6× fetch (calls)
 - 6× localeCompare (calls)
 - 6× next/server (imports)
@@ -3428,8 +3527,6 @@
 - 5× @scip-code/scip#SymbolInformation_Kind (imports)
 - 5× String (calls)
 - 5× error (calls)
-- 5× every (calls)
-- 5× from (calls)
 - 5× next/server#NextRequest (imports)
 - 5× node:path#relative (calls)
 - 5× node:path#relative (imports)
@@ -3440,6 +3537,7 @@
 - 4× @/lib/graph (imports)
 - 4× @scip-code/scip#Index (imports)
 - 4× close (calls)
+- 4× doesNotMatch (calls)
 - 4× isIdentifier (calls)
 - 4× isInteger (calls)
 - 4× lastIndexOf (calls)
@@ -3454,6 +3552,7 @@
 - 3× delete (calls)
 - 3× encodeURIComponent (calls)
 - 3× flatMap (calls)
+- 3× forEach (calls)
 - 3× getText (calls)
 - 3× indexOf (calls)
 - 3× isArrowFunction (calls)
@@ -3470,6 +3569,7 @@
 - 3× react#useEffect (imports)
 - 3× react#useMemo (calls)
 - 3× react#useMemo (imports)
+- 3× repeat (calls)
 - 2× @/lib/graph#EDGE_KINDS (imports)
 - 2× @/lib/graph#EdgeKind (imports)
 - 2× @/lib/graph#edgeDash (calls)
@@ -3482,9 +3582,7 @@
 - 2× @scip-code/scip#TextEncoding (imports)
 - 2× Error (extends)
 - 2× Response (calls)
-- 2× doesNotMatch (calls)
 - 2× enableLoadExtension (calls)
-- 2× forEach (calls)
 - 2× isClassDeclaration (calls)
 - 2× isConstructorDeclaration (calls)
 - 2× isEnumDeclaration (calls)
@@ -3501,7 +3599,7 @@
 - 2× node:path#extname (calls)
 - 2× node:path#extname (imports)
 - 2× notEqual (calls)
-- 2× repeat (calls)
+- 2× replaceAll (calls)
 - 2× symbolById (calls)
 - 2× text (calls)
 - 2× toFixed (calls)
@@ -3619,7 +3717,6 @@
 - 1× node:path#isAbsolute (imports)
 - 1× react#useCallback (calls)
 - 1× react#useCallback (imports)
-- 1× replaceAll (calls)
 - 1× sin (calls)
 - 1× splice (calls)
 - 1× sqrt (calls)
