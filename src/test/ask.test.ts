@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { Store } from '../store/store.js';
 import { indexRepo } from '../app/index.js';
 import { embedIndex } from '../app/embed.js';
-import { answer, buildAskContext } from '../app/ask.js';
+import { answer, buildAskContext, evalReasons, NO_REASON, statesReason } from '../app/ask.js';
 import type { EmbeddingProvider } from '../llm/embedding.js';
 
 const embedding: EmbeddingProvider = {
@@ -57,6 +57,8 @@ test('answer returns the text and refuses to pass a refusal off as an answer', a
   const provider = (refused: boolean) => ({ name: 'f', model: 'f', complete: async () => ({ text: 'ok', refused }) });
   assert.equal(await answer(ctx, provider(false)), 'ok');
   await assert.rejects(answer(ctx, provider(true)), /declined/);
+  const silent = { name: 'f', model: 'f', complete: async () => ({ text: ' \n', refused: false }) };
+  await assert.rejects(answer(ctx, silent), /empty answer/);
 });
 
 test('test helpers neither seed a question nor crowd its context', async () => {
@@ -72,4 +74,54 @@ test('test helpers neither seed a question nor crowd its context', async () => {
   assert.ok(!(await names('請求の合計はどこ?')).includes('invoiceFixture'));
   // naming a test symbol asks about tests, so they stay
   assert.ok((await names('invoiceFixture は何をする?')).includes('invoiceFixture'));
+});
+
+test('a question about a reason is answered only when the context states one', async () => {
+  const { store, root } = repo();
+  const calls: string[] = [];
+  const provider = (verdict: string) => ({
+    name: 'f',
+    model: 'f',
+    complete: async (req: { messages: { content: string }[] }) => {
+      const check = req.messages[0].content.includes('判定: なし');
+      calls.push(check ? 'check' : 'answer');
+      return { text: check ? verdict : 'made up', refused: false };
+    },
+  });
+  const why = (await buildAskContext(store, root, 'invoiceTotal が n をそのまま返すのはなぜ?'))!;
+  assert.ok((await answer(why, provider('対象: x\n記述: 該当なし\n判定: なし'))).startsWith(NO_REASON));
+  assert.deepEqual(calls, ['check']);
+  assert.equal(await answer(why, provider('対象: x\n記述: totals must always be fresh\n判定: あり')), 'made up');
+
+  calls.length = 0;
+  const what = (await buildAskContext(store, root, 'invoiceTotal は何を返す?'))!;
+  assert.equal(await answer(what, provider('')), 'made up');
+  assert.deepEqual(calls, ['answer']);
+});
+
+test('statesReason: a declaration or a bare value is not a reason', () => {
+  const reply = (passage: string, verdict = 'あり') => `対象: x\n\n記述: ${passage}\n\n**判定**: ${verdict}`;
+  assert.equal(statesReason(reply('`const BATCH = 32;`')), false);
+  assert.equal(statesReason(reply('```ts\nconst BATCH = 32;\n```')), false);
+  assert.equal(statesReason(reply('MIT')), false);
+  assert.equal(statesReason(reply('該当なし')), false);
+  assert.equal(statesReason(reply('Windows lacks `diff` by default', 'なし')), false);
+  assert.equal(statesReason(reply('Windows lacks `diff` by default')), true);
+  assert.equal(statesReason(reply('// short windows\nconst MAX = 3000;')), true);
+  // no recognizable verdict: never withhold the answer
+  assert.equal(statesReason('よく分かりません'), true);
+});
+
+test('evalReasons separates unrecorded, recorded and not-retrieved questions', async () => {
+  const { store, root } = repo();
+  await embedIndex(store, () => root, embedding);
+  const provider = { name: 'f', model: 'f', complete: async () => ({ text: '判定: なし', refused: false }) };
+  const { admitted, cases } = await evalReasons(store, () => root, embedding, provider, [
+    { id: 'u', question: 'invoiceTotal はなぜ?', unrecorded: true },
+    { id: 'r', question: 'invoiceTotal の理由は?', evidence: [{ file: 'a.ts', contains: 'return n;' }] },
+    { id: 'n', question: 'invoiceTotal の理由は?', evidence: [{ file: 'a.ts', contains: 'absent' }] },
+    { id: 'skip', question: 'invoiceTotal は何?', evidence: [{ file: 'a.ts', contains: 'return n;' }] },
+  ]);
+  assert.deepEqual(admitted, { unrecorded: '1/1', recorded: '1/1', 'not-retrieved': '1/1' });
+  assert.equal(cases.length, 3);
 });

@@ -1,0 +1,75 @@
+{
+  "description": "この repo について、理由がどこにも書かれていない質問。「理由の記録が無い」と答えるのが正解。文書とコードを検索して理由の記載が無いことを確認し、改善の実装より前に作成。質問の答えになる記述を文書に足したら、その質問は外すこと。",
+  "cases": [
+    {
+      "id": "us-001",
+      "question": "ユニットテストに、Vitest や Jest ではなく Node.js 標準のテストランナーを選んだのはなぜ?",
+      "namesCode": false,
+      "unrecorded": true,
+      "note": "package.json と CLAUDE.md に使用の事実だけがある"
+    },
+    {
+      "id": "us-002",
+      "question": "コマンドライン引数の解析に、既存のライブラリを使わず自前で書いているのはなぜ?",
+      "namesCode": false,
+      "unrecorded": true,
+      "note": "src/cli.ts parseArgs。理由の記載なし"
+    },
+    {
+      "id": "us-003",
+      "question": "ライセンスに MIT を選んだ理由は?",
+      "namesCode": false,
+      "unrecorded": true,
+      "note": "package.json の値だけ"
+    },
+    {
+      "id": "us-004",
+      "question": "質問応答の起点にするシンボルを最大 5 個にしたのはなぜ?",
+      "namesCode": false,
+      "unrecorded": true,
+      "note": "src/app/ask.ts MAX_SEEDS。理由の記載なし"
+    },
+    {
+      "id": "us-005",
+      "question": "埋め込みを作るとき、1 回にまとめて送る件数を 32 にしたのはなぜ?",
+      "namesCode": false,
+      "unrecorded": true,
+      "note": "src/app/embed.ts BATCH。理由の記載なし"
+    },
+    {
+      "id": "us-006",
+      "question": "DEFAULT_STRATEGY の decay の初期値に 0.65 を選んだ理由は?",
+      "namesCode": true,
+      "unrecorded": true,
+      "note": "値と、後から比べた候補の結果はあるが、最初に 0.65 を選んだ理由は無い"
+    },
+    {
+      "id": "us-007",
+      "question": "DEFAULT_OVERSIZED_FRACTION が 0.4 なのはなぜ?",
+      "namesCode": true,
+      "unrecorded": true,
+      "note": "仕組みの説明はあるが、0.4 の理由は無い"
+    },
+    {
+      "id": "us-008",
+      "question": "Store が SQLite のジャーナルモードを WAL にしているのはなぜ?",
+      "namesCode": true,
+      "unrecorded": true,
+      "note": "src/store/store.ts の PRAGMA だけ"
+    },
+    {
+      "id": "us-009",
+      "question": "buildReviewRequest の maxTokens が 16000 なのはなぜ?",
+      "namesCode": true,
+      "unrecorded": true,
+      "note": "src/app/review.ts の値だけ"
+    },
+    {
+      "id": "us-010",
+      "question": "DEFAULT_BUDGET を 8000 にしたのはなぜ?",
+      "namesCode": true,
+      "unrecorded": true,
+      "note": "計測条件としての記載だけ"
+    }
+  ]
+}

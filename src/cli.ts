@@ -13,7 +13,7 @@ import { retrieveForDiff, DEFAULT_BUDGET } from './core/retrieval.js';
 import { loadGoldenFile, runEval } from './app/eval.js';
 import { ingestDocs } from './app/docs.js';
 import { configuredEmbedding, embedIndex, evalSearch, semanticSearch, type SearchCase } from './app/embed.js';
-import { answer, buildAskContext, evalDocs, type DocsCase } from './app/ask.js';
+import { answer, buildAskContext, evalDocs, evalReasons, type DocsCase, type ReasonCase } from './app/ask.js';
 import { resolveEmbeddingProvider } from './llm/embedding.js';
 import { assembleReviewPack, renderReviewPack } from './core/contextpack.js';
 import { generateReview, buildReviewRequest, renderReviewMarkdown } from './app/review.js';
@@ -187,6 +187,9 @@ Usage:
   librarian eval-search <golden.json>         hit@k / MRR of \`search\`
   librarian eval-docs <golden.json>           Did the answering passage reach the
                                               \`ask\` context, without/with docs
+  librarian eval-reasons <golden.json> [--model M]
+                                              Does \`ask\` say so when no reason is
+                                              on record? Calls the LLM per case
   librarian pack <diff-file|->                Sectioned Context Pack (markdown)
   librarian review <diff-file|-> [--model M] [--dry-run] [--markdown]
                                               LLM review grounded in the pack.
@@ -406,19 +409,25 @@ function main(): void {
     case 'embed':
     case 'search':
     case 'eval-docs':
+    case 'eval-reasons':
     case 'eval-search': {
       const arg = positional[0];
       if (command === 'search' && !arg) fail('usage: librarian search "<question>" [--limit N] [--tests]');
       if (command.startsWith('eval-') && !arg) fail(`usage: librarian ${command} <golden.json>`);
       const store = openStore(flags);
       const run = async (): Promise<unknown> => {
-        const provider = resolveEmbeddingProvider({ model: flags.model });
+        const provider = resolveEmbeddingProvider({ model: command === 'eval-reasons' ? undefined : flags.model });
         if (command === 'embed') {
           return embedIndex(store, rootResolver(store, flags), provider, { repo: flags.repo });
         }
         if (command === 'eval-docs') {
           const { cases } = JSON.parse(readFileSync(arg, 'utf8')) as { cases: DocsCase[] };
           return evalDocs(store, rootResolver(store, flags), provider, cases, { repo: flags.repo });
+        }
+        if (command === 'eval-reasons') {
+          const { cases } = JSON.parse(readFileSync(arg, 'utf8')) as { cases: ReasonCase[] };
+          const llm = resolveProvider({ model: flags.model });
+          return evalReasons(store, rootResolver(store, flags), provider, llm, cases, { repo: flags.repo });
         }
         if (command === 'eval-search') {
           const { cases } = JSON.parse(readFileSync(arg, 'utf8')) as { cases: SearchCase[] };

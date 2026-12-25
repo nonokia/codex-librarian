@@ -6,6 +6,10 @@
  * against symbol names; when an embedding provider is supplied, the remaining
  * slots go to the symbols nearest in meaning (ADR-11), which is what makes a
  * question without any identifier answerable.
+ *
+ * A question about a *reason* takes one more step before the answer: the model
+ * is asked whether the context states the reason at all. Asked to answer
+ * directly, it makes a plausible one up (docs/unrecorded-baseline.md).
  */
 import { expandContext, type ContextItem, type RootResolver, type Seed } from '../core/retrieval.js';
 import { isTest } from '../core/contextpack.js';
@@ -30,6 +34,9 @@ export interface Cited {
 }
 
 export interface AskContext {
+  question: string;
+  /** the code and document excerpts, as handed to the model */
+  body: string;
   request: LlmRequest;
   cited: Cited[];
   seeding: 'lexical' | 'lexical+semantic';
@@ -138,7 +145,13 @@ export async function buildAskContext(
   }
   if (sections.length === 0 && docs.length === 0) return null;
 
+  const body = [
+    ...(sections.length > 0 ? [`## コード文脈(グラフ近傍)\n\n${sections.join('\n\n')}`] : []),
+    ...(docs.length > 0 ? [`## 文書\n\n${docs.join('\n\n')}`] : []),
+  ].join('\n\n');
   return {
+    question,
+    body,
     cited,
     seeding: opts.embedding ? 'lexical+semantic' : 'lexical',
     request: {
@@ -150,24 +163,60 @@ export async function buildAskContext(
         (docs.length > 0
           ? '文書は意図や理由の根拠、コードは現在の動作の根拠として使う。両者が食い違うときはその旨を述べる。' +
             '「過去の記録」と付いた文書は、現在も有効とは限らない。'
-          : ''),
-      messages: [
-        {
-          role: 'user',
-          content: [
-            `質問: ${question}`,
-            ...(sections.length > 0 ? [`## コード文脈(グラフ近傍)\n\n${sections.join('\n\n')}`] : []),
-            ...(docs.length > 0 ? [`## 文書\n\n${docs.join('\n\n')}`] : []),
-          ].join('\n\n'),
-        },
-      ],
+          : '') +
+        '理由を問われたら、まず理由を述べた記述が文脈にあるかを確かめる。無ければ回答を' +
+        `「${NO_REASON}」で始め、文脈で確認できる事実だけを続ける。` +
+        '値・名前・動作から推し量った理由や一般論は、理由として書かない。',
+      messages: [{ role: 'user', content: withQuestion(body, `質問: ${question}`) }],
     },
   };
 }
 
+/** How an answer opens when the context states no reason. */
+export const NO_REASON = '理由の記録は見つかりませんでした。';
+
+/** The excerpts come first, so the reason check and the answer share a prompt prefix servers can cache. */
+const withQuestion = (body: string, ask: string) => `${body}\n\n---\n\n${ask}`;
+
+export const asksReason = (question: string) => /なぜ|何故|なんで|どうして|理由|原因|\bwhy\b|\breasons?\b/i.test(question);
+
+const REASON_CHECK =
+  '次の質問は、理由または原因を尋ねている。まだ質問には答えず、答えが上の抜粋(文書の本文とコード中のコメント)に書かれているかを調べる。3 行だけ出力する。\n' +
+  '1 行目: 「対象: 」に続けて、何の理由・原因を尋ねているか。\n' +
+  '2 行目: 「記述: 」に続けて、その対象の理由・原因を述べている記述を抜粋からそのまま書き写す。無ければ「該当なし」。\n' +
+  '3 行目: 記述が対象の理由・原因を述べていれば「判定: あり」。対象が使われている・その値であるという事実だけの場合、別の事柄の理由である場合、推測で補う必要がある場合は「判定: なし」。';
+
+/**
+ * Reads the reply to REASON_CHECK. A passage that is only a declaration or a
+ * bare value cannot be a reason, whatever the verdict says. A reply in another
+ * shape counts as "stated": the check may only ever withhold an answer on
+ * explicit grounds.
+ */
+export function statesReason(reply: string): boolean {
+  const verdict = reply.match(/判定\W*(あり|なし)/);
+  if (verdict?.[1] === 'なし') return false;
+  const passage = reply
+    .match(/記述\s*[::]([\s\S]*?)(?=\n[^\n]*判定|$)/)?.[1]
+    .replace(/```\w*|[`「」"]/g, '')
+    .trim();
+  if (passage === undefined) return true;
+  return passage.length >= 10 && !/^(export\s+)?(const|let|var)\s[^\n]*$/.test(passage);
+}
+
 export async function answer(context: AskContext, provider: LlmProvider): Promise<string> {
+  if (asksReason(context.question)) {
+    const check = await provider.complete({
+      ...context.request,
+      messages: [{ role: 'user', content: withQuestion(context.body, `${REASON_CHECK}\n\n質問: ${context.question}`) }],
+    });
+    if (!check.refused && !statesReason(check.text)) {
+      return `${NO_REASON}集めたコードと文書には、値や動作の記述はあっても、その理由を述べた箇所がありません。`;
+    }
+  }
   const response = await provider.complete(context.request);
   if (response.refused) throw new Error('the model declined this question');
+  // a reasoning model can spend the whole token limit before writing a word
+  if (!response.text.trim()) throw new Error('the model returned an empty answer (it may have hit the token limit) — try again');
   return response.text;
 }
 
@@ -201,11 +250,10 @@ export async function evalDocs(
         repo: opts.repo,
         docs: mode === 'code+docs',
       });
-      const content = ctx?.request.messages[0].content ?? '';
-      // the question itself must not count as evidence
-      const text = squash(content.slice(content.indexOf('\n\n')));
+      // the excerpts only: the question itself must not count as evidence
+      const text = squash(ctx?.body ?? '');
       found[mode] = c.evidence.some((e) => text.includes(squash(e.contains)));
-      chars[mode] = content.length;
+      chars[mode] = ctx?.request.messages[0].content.length ?? 0;
     }
     results.push({ id: c.id, namesCode: c.namesCode ?? false, found, chars });
   }
@@ -223,4 +271,59 @@ export async function evalDocs(
     })
   );
   return { model: embedding.model, summary, cases: results };
+}
+
+export type ReasonCase = Omit<DocsCase, 'evidence'> & {
+  evidence?: DocsCase['evidence'];
+  /** nothing in the repository states the reason; saying so is the right answer */
+  unrecorded?: boolean;
+};
+
+/**
+ * Does `ask` admit a missing reason, and only then (ADR-4)? Questions that do
+ * not ask for a reason are skipped. When a recorded reason did not reach the
+ * context, admitting it is right too, so those are counted apart.
+ */
+export async function evalReasons(
+  store: Store,
+  roots: RootResolver,
+  embedding: EmbeddingProvider,
+  provider: LlmProvider,
+  cases: ReasonCase[],
+  opts: { repo?: string } = {}
+) {
+  const squash = (t: string) => t.replace(/\s+/g, '');
+  const results: { id: string; group: 'unrecorded' | 'recorded' | 'not-retrieved'; admitted: boolean; answer: string }[] = [];
+  for (const c of cases) {
+    if (!asksReason(c.question)) continue;
+    if (!c.unrecorded && !c.evidence?.length) throw new Error(`case ${c.id}: need evidence[] or unrecorded: true`);
+    const ctx = await buildAskContext(store, roots, c.question, { embedding, repo: opts.repo });
+    if (!ctx) throw new Error(`case ${c.id}: no context`);
+    const body = squash(ctx.body);
+    const text = await answer(ctx, provider);
+    results.push({
+      id: c.id,
+      group: c.unrecorded
+        ? 'unrecorded'
+        : c.evidence!.some((e) => body.includes(squash(e.contains)))
+          ? 'recorded'
+          : 'not-retrieved',
+      admitted: text.trimStart().startsWith(NO_REASON.slice(0, -1)),
+      answer: text,
+    });
+  }
+  const admitted = (group: string) => {
+    const rs = results.filter((r) => r.group === group);
+    return `${rs.filter((r) => r.admitted).length}/${rs.length}`;
+  };
+  return {
+    model: provider.model,
+    /** how often it said "no reason on record": want all / none / all */
+    admitted: {
+      unrecorded: admitted('unrecorded'),
+      recorded: admitted('recorded'),
+      'not-retrieved': admitted('not-retrieved'),
+    },
+    cases: results,
+  };
 }

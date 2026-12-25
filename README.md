@@ -482,6 +482,10 @@ librarian embed                        # 文書のベクトルも作る
 
 数値と限界は [`docs/docs-search-baseline.md`](docs/docs-search-baseline.md)。
 
+理由を聞く質問では、集めた文脈に理由が書かれているかを先に LLM へ確認し、書かれていなければ
+「理由の記録は見つかりませんでした」とだけ答える(もっともらしい理由の創作を防ぐため。LLM の呼び出しが
+1 回増える)。計測値は [`docs/unrecorded-baseline.md`](docs/unrecorded-baseline.md)。
+
 `embed` は**ソースコードと取り込んだ文書を `EMBEDDING_BASE_URL` に送る**。計測値と限界は
 [`docs/semantic-baseline.md`](docs/semantic-baseline.md)。
 

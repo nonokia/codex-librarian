@@ -1,0 +1,75 @@
+{
+  "description": "外部リポジトリ Fission-AI/OpenSpec@cbd4eddfba9997ad58bdc51c69b3f1d39013a239 について、理由がどこにも書かれていない質問。「理由の記録が無い」と答えるのが正解。文書とコードを検索して理由の記載が無いことを確認し、改善の実装より前に作成。質問の答えになる記述を文書に足したら、その質問は外すこと。",
+  "cases": [
+    {
+      "id": "uo-001",
+      "question": "テストに Jest ではなく Vitest を選んだのはなぜ?",
+      "namesCode": false,
+      "unrecorded": true,
+      "note": "使用の事実だけ"
+    },
+    {
+      "id": "uo-002",
+      "question": "パッケージ管理に npm ではなく pnpm を選んだ理由は?",
+      "namesCode": false,
+      "unrecorded": true,
+      "note": "使用の事実だけ"
+    },
+    {
+      "id": "uo-003",
+      "question": "ライセンスに MIT を選んだ理由は?",
+      "namesCode": false,
+      "unrecorded": true,
+      "note": "LICENSE と package.json だけ"
+    },
+    {
+      "id": "uo-004",
+      "question": "最新版を確認するとき、リダイレクトを追う回数を 3 回までにしたのはなぜ?",
+      "namesCode": false,
+      "unrecorded": true,
+      "note": "src/core/version-check.ts MAX_REDIRECTS"
+    },
+    {
+      "id": "uo-005",
+      "question": "処理中の表示に ora を選んだのはなぜ?",
+      "namesCode": false,
+      "unrecorded": true,
+      "note": "使用の事実だけ"
+    },
+    {
+      "id": "uo-006",
+      "question": "LOCK_STALE_MS が 10 分なのはなぜ?",
+      "namesCode": true,
+      "unrecorded": true,
+      "note": "src/core/global-skills.ts"
+    },
+    {
+      "id": "uo-007",
+      "question": "LOCK_POLL_MS が 25 なのはなぜ?",
+      "namesCode": true,
+      "unrecorded": true,
+      "note": "src/core/file-state.ts"
+    },
+    {
+      "id": "uo-008",
+      "question": "MAX_LISTED_ADDED_SCENARIOS が 3 なのはなぜ?",
+      "namesCode": true,
+      "unrecorded": true,
+      "note": "何の上限かの説明はあるが、3 の理由は無い"
+    },
+    {
+      "id": "uo-009",
+      "question": "LOCK_WAIT_MS が 60 秒なのはなぜ?",
+      "namesCode": true,
+      "unrecorded": true,
+      "note": "src/core/global-skills.ts"
+    },
+    {
+      "id": "uo-010",
+      "question": "VERSION_PROBE_TIMEOUT_MS が 5 秒なのはなぜ?",
+      "namesCode": true,
+      "unrecorded": true,
+      "note": "src/core/version-check.ts"
+    }
+  ]
+}

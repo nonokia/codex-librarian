@@ -76,6 +76,7 @@ librarian search "<質問>"         # 自然文でシンボル検索(要 embed)
 librarian ask "<質問>"            # コードグラフを根拠に LLM が回答(--dry-run で文脈だけ)
 librarian eval-search <golden>   # search の hit@k / MRR
 librarian eval-docs <golden>     # 根拠の文が ask の文脈に入った割合(文書なし / あり)
+librarian eval-reasons <golden>  # 理由の記録が無いとき ask がそう答えるか(LLM を呼ぶ)
 librarian pack <diff>            # 区画付き Context Pack(markdown)
 librarian review <diff> --markdown   # Claude API でレビュー生成(要 ANTHROPIC_API_KEY)
 librarian learn <golden.json> --holdout  # 戦略掃引 → PatternCache 昇格(§4-⑤)
@@ -275,6 +276,7 @@ dlog の「変更前に `dlog why`」と対になるルール:
   無効)は保存済みベクトルだけを使いモデルを呼ばない。数値は `docs/semantic-baseline.md`。
 - `src/app/ask.ts` — 質問応答の本体(起点選び → 展開 → 回答)。`librarian ask` と Web の ask
   route が共用する。検索と文脈からはテストコードを除く(質問がテストを名指しした場合は残す)。
+  理由を聞く質問は、理由が文脈に書かれているかを確認してから答える(`docs/unrecorded-baseline.md`)。
 - `src/app/docs.ts` / `src/core/markdown.ts` — 文書の取り込みと検索(ADR-12)。
   節は専用テーブルに置き、コードの retrieval には混ぜない。コードへの紐づけは計測で検索を
   上回らなかったため持たない。数値は `docs/docs-search-baseline.md`。
