@@ -57,7 +57,7 @@ export default function AskPanel() {
           onKeyDown={(e) => e.key === 'Enter' && void ask()}
           aria-label="質問"
         />
-        <button onClick={() => void ask()} disabled={busy || !question.trim()}>
+        <button onClick={() => void ask()} disabled={busy || !question.trim()} style={{ whiteSpace: 'nowrap' }}>
           {busy ? '調べ中…' : '聞く'}
         </button>
       </div>
