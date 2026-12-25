@@ -277,6 +277,8 @@ dlog の「変更前に `dlog why`」と対になるルール:
 - `src/app/ask.ts` — 質問応答の本体(起点選び → 展開 → 回答)。`librarian ask` と Web の ask
   route が共用する。検索と文脈からはテストコードを除く(質問がテストを名指しした場合は残す)。
   理由を聞く質問は、理由が文脈に書かれているかを確認してから答える(`docs/unrecorded-baseline.md`)。
+  回答のプロンプトの並びは、資料の中のプロンプトに従わないためのもの。文面を変えたら両方の計測を
+  やり直すこと(`docs/prompt-in-context-baseline.md`)。
 - `src/app/citations.ts` — 参照したもののうち回答が触れたものを見分ける(文字列の照合のみ。
   LLM は呼ばない)。数値は `docs/citations-baseline.md`。
 - `src/core/chunk.ts` — 長いシンボルを断片に分ける(検索は断片、渡すのは親か抜粋。ADR-11)。
