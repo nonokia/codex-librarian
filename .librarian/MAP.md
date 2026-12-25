@@ -7,27 +7,34 @@
 ## Stats
 
 - files: 86
-- symbols: 871
-- edges: 4922 (unresolved: 2753)
-- symbols by kind: class=16, function=245, interface=90, method=77, module=86, testblock=198, typealias=15, variable=144
+- symbols: 881
+- edges: 4972 (unresolved: 2775)
+- symbols by kind: class=16, function=249, interface=90, method=77, module=86, testblock=201, typealias=16, variable=146
 
 ## Files
 
 ### src/app/ask.ts
 
-- variable MAX_SEEDS L18-18
-- variable DEFAULT_ASK_BUDGET L19-19
-- variable DEFAULT_OVERSIZED_FRACTION L20-20
-- interface Cited L22-30
-- interface AskContext L32-36
-- interface AskOptions L38-47
-- variable DOC_LABEL L49-49
-- function signatureCard L56-61 `(sym: Pick<SymbolRow, 'kind' | 'name' | 'container' | 'signature' | 'doc'>): string`
-- function selectSeeds L63-81 `(store: Store, question: string, opts: AskOptions): Promise<SymbolRow[]>`
-- function buildAskContext L84-166 `(store: Store, roots: RootResolver, question: string, opts: AskOptions = {}): Promise<AskContext | null>`
-- function answer L168-172 `(context: AskContext, provider: LlmProvider): Promise<string>`
-- interface DocsCase L174-181
-- function evalDocs L184-226 `(store: Store, roots: RootResolver, embedding: EmbeddingProvider, cases: DocsCase[], opts: { repo?: string } = {})`
+- variable MAX_SEEDS L22-22
+- variable DEFAULT_ASK_BUDGET L23-23
+- variable DEFAULT_OVERSIZED_FRACTION L24-24
+- interface Cited L26-34
+- interface AskContext L36-43
+- interface AskOptions L45-54
+- variable DOC_LABEL L56-56
+- function signatureCard L63-68 `(sym: Pick<SymbolRow, 'kind' | 'name' | 'container' | 'signature' | 'doc'>): string`
+- function selectSeeds L70-88 `(store: Store, question: string, opts: AskOptions): Promise<SymbolRow[]>`
+- function buildAskContext L91-173 `(store: Store, roots: RootResolver, question: string, opts: AskOptions = {}): Promise<AskContext | null>`
+- variable NO_REASON L176-176
+- function withQuestion L179-179 `(body: string, ask: string)`
+- function asksReason L181-181 `(question: string)`
+- variable REASON_CHECK L183-187
+- function statesReason L195-204 `(reply: string): boolean`
+- function answer L206-221 `(context: AskContext, provider: LlmProvider): Promise<string>`
+- interface DocsCase L223-230
+- function evalDocs L233-274 `(store: Store, roots: RootResolver, embedding: EmbeddingProvider, cases: DocsCase[], opts: { repo?: string } = {})`
+- typealias ReasonCase L276-280
+- function evalReasons L287-329 `(store: Store, roots: RootResolver, embedding: EmbeddingProvider, provider: LlmProvider, cases: ReasonCase[], opts: { repo?: string } = {})`
 
 ### src/app/docs.ts
 
@@ -143,11 +150,11 @@
 - function defaultDb L119-122 `(repoRoot?: string): string`
 - function emit L124-126 `(value: unknown, pretty: boolean): void`
 - function fail L128-131 `(message: string): never`
-- variable HELP L133-214
-- function openStore L216-220 `(flags: Flags): Store`
-- function compactSymbol L222-232 `(s: SymbolRow)`
-- function rootResolver L238-246 `(store: Store, flags: Flags): (repo: string) => string | null`
-- function main L248-653 `(): void`
+- variable HELP L133-217
+- function openStore L219-223 `(flags: Flags): Store`
+- function compactSymbol L225-235 `(s: SymbolRow)`
+- function rootResolver L241-249 `(store: Store, flags: Flags): (repo: string) => string | null`
+- function main L251-662 `(): void`
 
 ### src/core/contextpack.ts
 
@@ -560,8 +567,11 @@
 - testblock test(a question without identifiers needs the semantic seeds) L30-37
 - testblock test(an identifier in the question outranks semantic neighbors) L39-44
 - testblock test(a seed larger than the allowance is reduced to a signature card, and marked) L46-52
-- testblock test(answer returns the text and refuses to pass a refusal off as an answer) L54-60
-- testblock test(test helpers neither seed a question nor crowd its context) L62-75
+- testblock test(answer returns the text and refuses to pass a refusal off as an answer) L54-62
+- testblock test(test helpers neither seed a question nor crowd its context) L64-77
+- testblock test(a question about a reason is answered only when the context states one) L79-100
+- testblock test(statesReason: a declaration or a bare value is not a reason) L102-113
+- testblock test(evalReasons separates unrecorded, recorded and not-retrieved questions) L115-127
 
 ### src/test/collapsed-graph.test.ts
 
@@ -1393,7 +1403,13 @@
 - src/app/ask.ts AskContext —references→ src/app/ask.ts Cited
 - src/app/ask.ts AskContext —references→ src/llm/provider.ts LlmRequest
 - src/app/ask.ts AskOptions —references→ src/llm/embedding.ts EmbeddingProvider
+- src/app/ask.ts ReasonCase —references→ src/app/ask.ts DocsCase
 - src/app/ask.ts answer —references→ src/app/ask.ts AskContext
+- src/app/ask.ts answer —references→ src/app/ask.ts NO_REASON
+- src/app/ask.ts answer —references→ src/app/ask.ts REASON_CHECK
+- src/app/ask.ts answer —calls→ src/app/ask.ts asksReason
+- src/app/ask.ts answer —calls→ src/app/ask.ts statesReason
+- src/app/ask.ts answer —calls→ src/app/ask.ts withQuestion
 - src/app/ask.ts answer —calls→ src/llm/provider.ts LlmProvider
 - src/app/ask.ts answer —references→ src/llm/provider.ts LlmProvider
 - src/app/ask.ts buildAskContext —references→ src/app/ask.ts AskContext
@@ -1402,9 +1418,11 @@
 - src/app/ask.ts buildAskContext —references→ src/app/ask.ts DEFAULT_ASK_BUDGET
 - src/app/ask.ts buildAskContext —references→ src/app/ask.ts DEFAULT_OVERSIZED_FRACTION
 - src/app/ask.ts buildAskContext —references→ src/app/ask.ts DOC_LABEL
+- src/app/ask.ts buildAskContext —references→ src/app/ask.ts NO_REASON
 - src/app/ask.ts buildAskContext —calls→ src/app/ask.ts selectSeeds
 - src/app/ask.ts buildAskContext —calls→ src/app/ask.ts signatureCard
 - src/app/ask.ts buildAskContext —references→ src/app/ask.ts signatureCard
+- src/app/ask.ts buildAskContext —calls→ src/app/ask.ts withQuestion
 - src/app/ask.ts buildAskContext —calls→ src/app/docs.ts selectSections
 - src/app/ask.ts buildAskContext —references→ src/core/contextpack.ts isTest
 - src/app/ask.ts buildAskContext —references→ src/core/retrieval.ts ContextItem
@@ -1419,6 +1437,15 @@
 - src/app/ask.ts evalDocs —references→ src/core/retrieval.ts RootResolver
 - src/app/ask.ts evalDocs —references→ src/llm/embedding.ts EmbeddingProvider
 - src/app/ask.ts evalDocs —references→ src/store/store.ts Store
+- src/app/ask.ts evalReasons —references→ src/app/ask.ts NO_REASON
+- src/app/ask.ts evalReasons —references→ src/app/ask.ts ReasonCase
+- src/app/ask.ts evalReasons —calls→ src/app/ask.ts answer
+- src/app/ask.ts evalReasons —calls→ src/app/ask.ts asksReason
+- src/app/ask.ts evalReasons —calls→ src/app/ask.ts buildAskContext
+- src/app/ask.ts evalReasons —references→ src/core/retrieval.ts RootResolver
+- src/app/ask.ts evalReasons —references→ src/llm/embedding.ts EmbeddingProvider
+- src/app/ask.ts evalReasons —references→ src/llm/provider.ts LlmProvider
+- src/app/ask.ts evalReasons —references→ src/store/store.ts Store
 - src/app/ask.ts selectSeeds —references→ src/app/ask.ts AskOptions
 - src/app/ask.ts selectSeeds —references→ src/app/ask.ts MAX_SEEDS
 - src/app/ask.ts selectSeeds —calls→ src/app/embed.ts semanticSearch
@@ -1642,9 +1669,11 @@
 - src/app/review.ts renderReviewMarkdown —references→ src/app/review.ts ReviewResult
 - src/cli.ts compactSymbol —references→ src/store/store.ts SymbolRow
 - src/cli.ts main —references→ src/app/ask.ts DocsCase
+- src/cli.ts main —references→ src/app/ask.ts ReasonCase
 - src/cli.ts main —calls→ src/app/ask.ts answer
 - src/cli.ts main —calls→ src/app/ask.ts buildAskContext
 - src/cli.ts main —calls→ src/app/ask.ts evalDocs
+- src/cli.ts main —calls→ src/app/ask.ts evalReasons
 - src/cli.ts main —calls→ src/app/docs.ts ingestDocs
 - src/cli.ts main —references→ src/app/embed.ts SearchCase
 - src/cli.ts main —calls→ src/app/embed.ts configuredEmbedding
@@ -2161,6 +2190,10 @@
 - src/test/ask.test.ts embedding —references→ src/llm/embedding.ts EmbeddingProvider
 - src/test/ask.test.ts repo —calls→ src/app/index.ts indexRepo
 - src/test/ask.test.ts repo —calls→ src/store/store.ts Store
+- src/test/ask.test.ts test(a question about a reason is answered only when the context states one) —references→ src/app/ask.ts NO_REASON
+- src/test/ask.test.ts test(a question about a reason is answered only when the context states one) —calls→ src/app/ask.ts answer
+- src/test/ask.test.ts test(a question about a reason is answered only when the context states one) —calls→ src/app/ask.ts buildAskContext
+- src/test/ask.test.ts test(a question about a reason is answered only when the context states one) —calls→ src/test/ask.test.ts repo
 - src/test/ask.test.ts test(a question without identifiers needs the semantic seeds) —calls→ src/app/ask.ts buildAskContext
 - src/test/ask.test.ts test(a question without identifiers needs the semantic seeds) —calls→ src/app/embed.ts embedIndex
 - src/test/ask.test.ts test(a question without identifiers needs the semantic seeds) —references→ src/test/ask.test.ts embedding
@@ -2174,6 +2207,11 @@
 - src/test/ask.test.ts test(answer returns the text and refuses to pass a refusal off as an answer) —calls→ src/app/ask.ts answer
 - src/test/ask.test.ts test(answer returns the text and refuses to pass a refusal off as an answer) —calls→ src/app/ask.ts buildAskContext
 - src/test/ask.test.ts test(answer returns the text and refuses to pass a refusal off as an answer) —calls→ src/test/ask.test.ts repo
+- src/test/ask.test.ts test(evalReasons separates unrecorded, recorded and not-retrieved questions) —calls→ src/app/ask.ts evalReasons
+- src/test/ask.test.ts test(evalReasons separates unrecorded, recorded and not-retrieved questions) —calls→ src/app/embed.ts embedIndex
+- src/test/ask.test.ts test(evalReasons separates unrecorded, recorded and not-retrieved questions) —references→ src/test/ask.test.ts embedding
+- src/test/ask.test.ts test(evalReasons separates unrecorded, recorded and not-retrieved questions) —calls→ src/test/ask.test.ts repo
+- src/test/ask.test.ts test(statesReason: a declaration or a bare value is not a reason) —calls→ src/app/ask.ts statesReason
 - src/test/ask.test.ts test(test helpers neither seed a question nor crowd its context) —calls→ src/app/ask.ts buildAskContext
 - src/test/ask.test.ts test(test helpers neither seed a question nor crowd its context) —calls→ src/app/embed.ts embedIndex
 - src/test/ask.test.ts test(test helpers neither seed a question nor crowd its context) —calls→ src/app/index.ts indexRepo
@@ -3297,24 +3335,24 @@
 
 ## Unresolved (aggregated)
 
-- 133× equal (calls)
+- 136× equal (calls)
 - 122× map (calls)
 - 118× node:path#join (calls)
-- 94× ok (calls)
-- 69× some (calls)
-- 66× deepEqual (calls)
+- 95× ok (calls)
+- 70× some (calls)
+- 68× deepEqual (calls)
 - 51× prepare (calls)
 - 50× node:fs#mkdtempSync (calls)
 - 50× node:os#tmpdir (calls)
+- 48× filter (calls)
 - 48× get (calls)
-- 47× filter (calls)
 - 47× node:path (imports)
 - 46× node:fs (imports)
 - 46× node:fs#writeFileSync (calls)
 - 44× stringify (calls)
+- 43× push (calls)
 - 42× node:path#join (imports)
-- 41× push (calls)
-- 40× Error (calls)
+- 41× Error (calls)
 - 39× node:fs#rmSync (calls)
 - 37× find (calls)
 - 34× join (calls)
@@ -3324,6 +3362,7 @@
 - 30× split (calls)
 - 29× node:assert/strict (imports)
 - 29× node:test (imports)
+- 28× includes (calls)
 - 28× node:test#test (calls)
 - 28× node:test#test (imports)
 - 27× Set (calls)
@@ -3331,7 +3370,6 @@
 - 27× node:path#resolve (calls)
 - 26× all (calls)
 - 26× has (calls)
-- 26× includes (calls)
 - 26× node:fs#mkdtempSync (imports)
 - 26× node:os (imports)
 - 26× node:os#tmpdir (imports)
@@ -3347,20 +3385,21 @@
 - 21× node:url#fileURLToPath (imports)
 - 18× node:fs#rmSync (imports)
 - 18× sort (calls)
+- 17× startsWith (calls)
 - 16× node:fs#mkdirSync (imports)
+- 16× test (calls)
 - 15× run (calls)
-- 15× startsWith (calls)
 - 15× throws (calls)
 - 14× exec (calls)
 - 14× json (calls)
-- 14× test (calls)
 - 13× node:child_process (imports)
 - 13× node:child_process#spawnSync (imports)
 - 12× node:fs#existsSync (imports)
 - 12× node:fs#readFileSync (calls)
+- 11× match (calls)
 - 11× node:fs#readFileSync (imports)
 - 10× endsWith (calls)
-- 10× match (calls)
+- 10× trim (calls)
 - 9× @scip-code/scip (imports)
 - 9× add (calls)
 - 9× isArray (calls)
@@ -3368,8 +3407,8 @@
 - 9× node:path#delimiter (imports)
 - 8× keys (calls)
 - 8× now (calls)
+- 8× replace (calls)
 - 8× round (calls)
-- 8× trim (calls)
 - 8× values (calls)
 - 7× @/lib/librarian (imports)
 - 7× @/lib/librarian#openLibrarian (calls)
@@ -3386,7 +3425,6 @@
 - 6× next/server#NextResponse (imports)
 - 6× node:crypto (imports)
 - 6× node:crypto#createHash (imports)
-- 6× replace (calls)
 - 5× @scip-code/scip#SymbolInformation_Kind (imports)
 - 5× String (calls)
 - 5× error (calls)
@@ -3402,7 +3440,6 @@
 - 4× @/lib/graph (imports)
 - 4× @scip-code/scip#Index (imports)
 - 4× close (calls)
-- 4× indexOf (calls)
 - 4× isIdentifier (calls)
 - 4× isInteger (calls)
 - 4× lastIndexOf (calls)
@@ -3418,6 +3455,7 @@
 - 3× encodeURIComponent (calls)
 - 3× flatMap (calls)
 - 3× getText (calls)
+- 3× indexOf (calls)
 - 3× isArrowFunction (calls)
 - 3× isCallExpression (calls)
 - 3× isFunctionDeclaration (calls)
@@ -3590,6 +3628,7 @@
 - 1× symbolsInFile (calls)
 - 1× toLowerCase (calls)
 - 1× trimEnd (calls)
+- 1× trimStart (calls)
 - 1× typescript (imports)
 - 1× write (calls)
 
