@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { Store } from '../store/store.js';
 import { indexRepo } from '../app/index.js';
 import { embedIndex } from '../app/embed.js';
-import { answer, buildAskContext, evalReasons, NO_REASON, statesReason } from '../app/ask.js';
+import { answer, asksReason, buildAskContext, evalReasons, NO_REASON, statesReason } from '../app/ask.js';
 import type { EmbeddingProvider } from '../llm/embedding.js';
 
 const embedding: EmbeddingProvider = {
@@ -110,6 +110,43 @@ test('statesReason: a declaration or a bare value is not a reason', () => {
   assert.equal(statesReason(reply('// short windows\nconst MAX = 3000;')), true);
   // no recognizable verdict: never withhold the answer
   assert.equal(statesReason('よく分かりません'), true);
+});
+
+test('asksReason: mentioning the word is not asking for a reason', () => {
+  const asks = [
+    'ライセンスに MIT を選んだ理由は?',
+    '必要な文脈が落ちてしまう原因は何?',
+    '何が原因で索引の作成が止まる?',
+    'どういう理由で SQLite を選んだ?',
+    'どの抽出器も子プロセスにした理由を教えて',
+    '索引の作り方はどう決めた? その理由も知りたい',
+    '起点を 5 個にした理由はどう説明されている?',
+    '何度も再試行する理由は?',
+    'この値にした理由の記録はある?',
+    'どうやって判定しているかと、なぜそうしたかは?',
+    'What is the reason for the 8000 budget?',
+    'Why does it stop?',
+  ];
+  const mentions = [
+    '理由の記録があるかどうかは、どうやって判定している?',
+    '理由を聞く質問はどのように処理される?',
+    '理由が見つからないとき、どんな文を返す?',
+    '理由を説明しているコメントはどこにある?',
+    '理由の確認に使うプロンプトは何行の出力を求める?',
+    '理由の確認はいつ省かれる?',
+    '失敗の原因を調べるには、どのコマンドを使う?',
+    'How is the reason check done?',
+    'What does the reason field hold?',
+  ];
+  assert.deepEqual(asks.filter((q) => !asksReason(q)), []);
+  assert.deepEqual(mentions.filter(asksReason), []);
+});
+
+test('a question that only mentions reasons is answered without the reason check', async () => {
+  const { store, root } = repo();
+  const check = async (q: string) => (await buildAskContext(store, root, q))!.reasonCheck;
+  assert.equal(await check('invoiceTotal の理由の記録は、どうやって判定している?'), undefined);
+  assert.ok(await check('invoiceTotal の理由は?'));
 });
 
 test('evalReasons separates unrecorded, recorded and not-retrieved questions', async () => {
