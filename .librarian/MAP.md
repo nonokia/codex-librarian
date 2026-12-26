@@ -7,9 +7,9 @@
 ## Stats
 
 - files: 90
-- symbols: 933
-- edges: 5239 (unresolved: 2924)
-- symbols by kind: class=16, function=268, interface=92, method=79, module=90, testblock=213, typealias=16, variable=159
+- symbols: 939
+- edges: 5253 (unresolved: 2930)
+- symbols by kind: class=16, function=268, interface=92, method=79, module=90, testblock=215, typealias=16, variable=163
 
 ## Files
 
@@ -32,14 +32,18 @@
 - variable NO_REASON L250-250
 - function answerPrompt L260-269 `(question: string, body: string)`
 - variable MATERIAL L271-273
-- function asksReason L275-275 `(question: string)`
-- variable REASON_CHECK L277-281
-- function statesReason L289-298 `(reply: string): boolean`
-- function answer L300-312 `(context: AskContext, provider: LlmProvider): Promise<string>`
-- interface DocsCase L314-321
-- function evalDocs L324-366 `(store: Store, roots: RootResolver, embedding: EmbeddingProvider, cases: DocsCase[], opts: { repo?: string } = {})`
-- typealias ReasonCase L368-372
-- function evalReasons L379-421 `(store: Store, roots: RootResolver, embedding: EmbeddingProvider, provider: LlmProvider, cases: ReasonCase[], opts: { repo?: string } = {})`
+- variable WHY L275-275
+- variable REASON_NOUN L276-276
+- variable REASON_WANTED L278-287
+- variable OTHER_WANTED L289-290
+- function asksReason L297-299 `(question: string)`
+- variable REASON_CHECK L301-305
+- function statesReason L313-322 `(reply: string): boolean`
+- function answer L324-336 `(context: AskContext, provider: LlmProvider): Promise<string>`
+- interface DocsCase L338-345
+- function evalDocs L348-390 `(store: Store, roots: RootResolver, embedding: EmbeddingProvider, cases: DocsCase[], opts: { repo?: string } = {})`
+- typealias ReasonCase L392-396
+- function evalReasons L403-445 `(store: Store, roots: RootResolver, embedding: EmbeddingProvider, provider: LlmProvider, cases: ReasonCase[], opts: { repo?: string } = {})`
 
 ### src/app/citations.ts
 
@@ -604,8 +608,10 @@
 - testblock test(test helpers neither seed a question nor crowd its context) L64-77
 - testblock test(a question about a reason is answered only when the context states one) L79-100
 - testblock test(statesReason: a declaration or a bare value is not a reason) L102-113
-- testblock test(evalReasons separates unrecorded, recorded and not-retrieved questions) L115-127
-- testblock test(the question frames the excerpts, so a prompt found in the code is not the last word) L129-140
+- testblock test(asksReason: mentioning the word is not asking for a reason) L115-143
+- testblock test(a question that only mentions reasons is answered without the reason check) L145-150
+- testblock test(evalReasons separates unrecorded, recorded and not-retrieved questions) L152-164
+- testblock test(the question frames the excerpts, so a prompt found in the code is not the last word) L166-177
 
 ### src/test/chunk.test.ts
 
@@ -1480,6 +1486,10 @@
 - src/app/ask.ts answer —calls→ src/app/ask.ts statesReason
 - src/app/ask.ts answer —calls→ src/llm/provider.ts LlmProvider
 - src/app/ask.ts answer —references→ src/llm/provider.ts LlmProvider
+- src/app/ask.ts asksReason —references→ src/app/ask.ts OTHER_WANTED
+- src/app/ask.ts asksReason —references→ src/app/ask.ts REASON_NOUN
+- src/app/ask.ts asksReason —references→ src/app/ask.ts REASON_WANTED
+- src/app/ask.ts asksReason —references→ src/app/ask.ts WHY
 - src/app/ask.ts buildAskContext —references→ src/app/ask.ts AskContext
 - src/app/ask.ts buildAskContext —references→ src/app/ask.ts AskOptions
 - src/app/ask.ts buildAskContext —references→ src/app/ask.ts Cited
@@ -2322,6 +2332,8 @@
 - src/test/ask.test.ts test(a question about a reason is answered only when the context states one) —calls→ src/app/ask.ts answer
 - src/test/ask.test.ts test(a question about a reason is answered only when the context states one) —calls→ src/app/ask.ts buildAskContext
 - src/test/ask.test.ts test(a question about a reason is answered only when the context states one) —calls→ src/test/ask.test.ts repo
+- src/test/ask.test.ts test(a question that only mentions reasons is answered without the reason check) —calls→ src/app/ask.ts buildAskContext
+- src/test/ask.test.ts test(a question that only mentions reasons is answered without the reason check) —calls→ src/test/ask.test.ts repo
 - src/test/ask.test.ts test(a question without identifiers needs the semantic seeds) —calls→ src/app/ask.ts buildAskContext
 - src/test/ask.test.ts test(a question without identifiers needs the semantic seeds) —calls→ src/app/embed.ts embedIndex
 - src/test/ask.test.ts test(a question without identifiers needs the semantic seeds) —references→ src/test/ask.test.ts embedding
@@ -2335,6 +2347,8 @@
 - src/test/ask.test.ts test(answer returns the text and refuses to pass a refusal off as an answer) —calls→ src/app/ask.ts answer
 - src/test/ask.test.ts test(answer returns the text and refuses to pass a refusal off as an answer) —calls→ src/app/ask.ts buildAskContext
 - src/test/ask.test.ts test(answer returns the text and refuses to pass a refusal off as an answer) —calls→ src/test/ask.test.ts repo
+- src/test/ask.test.ts test(asksReason: mentioning the word is not asking for a reason) —calls→ src/app/ask.ts asksReason
+- src/test/ask.test.ts test(asksReason: mentioning the word is not asking for a reason) —references→ src/app/ask.ts asksReason
 - src/test/ask.test.ts test(evalReasons separates unrecorded, recorded and not-retrieved questions) —calls→ src/app/ask.ts evalReasons
 - src/test/ask.test.ts test(evalReasons separates unrecorded, recorded and not-retrieved questions) —calls→ src/app/embed.ts embedIndex
 - src/test/ask.test.ts test(evalReasons separates unrecorded, recorded and not-retrieved questions) —references→ src/test/ask.test.ts embedding
@@ -3513,13 +3527,13 @@
 
 ## Unresolved (aggregated)
 
-- 141× equal (calls)
+- 142× equal (calls)
 - 132× map (calls)
 - 122× node:path#join (calls)
-- 99× ok (calls)
-- 76× deepEqual (calls)
+- 100× ok (calls)
+- 77× deepEqual (calls)
 - 70× some (calls)
-- 55× filter (calls)
+- 56× filter (calls)
 - 53× prepare (calls)
 - 52× node:fs#mkdtempSync (calls)
 - 52× node:os#tmpdir (calls)
@@ -3530,8 +3544,8 @@
 - 45× push (calls)
 - 45× stringify (calls)
 - 43× node:path#join (imports)
+- 42× join (calls)
 - 41× Error (calls)
-- 41× join (calls)
 - 40× slice (calls)
 - 39× node:fs#rmSync (calls)
 - 38× find (calls)
@@ -3607,6 +3621,7 @@
 - 6× node:crypto (imports)
 - 6× node:crypto#createHash (imports)
 - 5× @scip-code/scip#SymbolInformation_Kind (imports)
+- 5× RegExp (calls)
 - 5× String (calls)
 - 5× error (calls)
 - 5× lastIndexOf (calls)
@@ -3619,7 +3634,6 @@
 - 5× then (calls)
 - 4× @/lib/graph (imports)
 - 4× @scip-code/scip#Index (imports)
-- 4× RegExp (calls)
 - 4× close (calls)
 - 4× doesNotMatch (calls)
 - 4× indexOf (calls)
